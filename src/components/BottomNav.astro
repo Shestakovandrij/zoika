@@ -1,0 +1,110 @@
+---
+// Нижнє меню лише для телефона (≤760 px; десктоп і планшет без змін).
+// Плаваюча «пігулка» з паперовим тлом над контентом: Головна, Каталог, по центру піднята кнопка «Заявка»
+// (відкриває кошик, як кнопка в шапці), Про нас, Телефон (дзвінок; без номера — блок контактів у футері).
+// З'являється, коли на екран заходить другий блок сторінки (scripts/main.ts, data-tabbar).
+import Icon from './Icon.astro';
+import { useT, href, type Lang } from '../i18n';
+import contacts from '../data/contacts.json';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const current = Astro.url.pathname;
+const home = href(lang, '/');
+const catalog = href(lang, '/catalog/');
+const about = href(lang, '/about/');
+const isCatalog = current === catalog || current.includes('/cheese/');
+const left = [
+  { href: home, label: t.nav.home, icon: 'home' as const, active: current === home },
+  { href: catalog, label: t.nav.catalog, icon: 'grid' as const, active: isCatalog },
+];
+// останній пункт — дзвінок на номер з contacts.json; якщо номера немає, веде до контактів у футері
+const phone = (contacts as Record<string, string>).phone || '';
+const right = [
+  { href: about, label: t.nav.about, icon: 'sprout' as const, active: current === about },
+  phone
+    ? { href: `tel:${phone.replace(/[^\d+]/g, '')}`, label: t.contacts.phone, icon: 'phone' as const, active: false, aria: `${t.contacts.phone}: ${phone}` }
+    : { href: '#contacts', label: t.nav.contacts, icon: 'chat' as const, active: false },
+];
+---
+<nav class="tabbar" aria-label={t.nav.menu} data-tabbar>
+  <ul class="tabbar-list">
+    {left.map((l) => (
+      <li><a class="tab" href={l.href} aria-current={l.active ? 'page' : undefined}><span class="tab-ic"><Icon name={l.icon} size={22} /></span><span class="tab-label">{l.label}</span></a></li>
+    ))}
+    <li class="tab-center">
+      <button type="button" class="tab tab--cart" data-cart-open data-aria-prefix={t.nav.cartAria} aria-label={`${t.nav.cartAria}0`}>
+        <span class="tab-orb">
+          <Icon name="basket" size={24} />
+          <span class="tab-count" data-cart-count hidden>0</span>
+        </span>
+        <span class="tab-label">{t.nav.cart}</span>
+      </button>
+    </li>
+    {right.map((l) => (
+      <li><a class="tab" href={l.href} aria-current={l.active ? 'page' : undefined} aria-label={'aria' in l ? l.aria : undefined}><span class="tab-ic"><Icon name={l.icon} size={22} /></span><span class="tab-label">{l.label}</span></a></li>
+    ))}
+  </ul>
+</nav>
+<style>
+  .tabbar { display: none; }
+  @media (max-width: 760px) {
+    .tabbar {
+      --h: 66px;
+      display: block; position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+      transition: transform 0.45s var(--ease), opacity 0.3s;
+    }
+    /* з JS меню прихована, доки не з'явиться другий блок сторінки (scripts/main.ts додає .is-shown) */
+    :global(.js) .tabbar:not(.is-shown) { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; visibility: hidden; transition: transform 0.45s var(--ease), opacity 0.3s, visibility 0s 0.45s; }
+    .tabbar-list {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; height: var(--h); margin: 0; padding: 0 4px; list-style: none;
+      border-radius: 26px;
+      background-color: rgba(251, 247, 238, 0.86);
+      background-image: var(--paper-texture), linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%);
+      -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px);
+      box-shadow:
+        inset 0 0 0 1px rgba(110, 75, 48, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        0 2px 6px rgba(63, 52, 30, 0.08),
+        0 22px 40px -18px rgba(63, 52, 30, 0.45);
+    }
+    .tabbar-list > li { display: flex; min-width: 0; }
+    .tab {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+      color: var(--ink-soft); text-decoration: none; -webkit-tap-highlight-color: transparent;
+    }
+    .tab:hover { color: var(--green); }
+    /* іконка в «капсулі»: в активної вкладки капсула заливається шавлієвим */
+    .tab-ic { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background 0.3s var(--ease), transform 0.3s var(--ease); }
+    .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; font-weight: 500; line-height: 1.1; letter-spacing: 0.01em; }
+    .tab[aria-current='page'] { color: var(--green-deep); }
+    .tab[aria-current='page'] .tab-ic { background: var(--sage-soft); }
+    .tab[aria-current='page'] .tab-label { font-weight: 600; }
+    .tab:active .tab-ic { transform: scale(0.92); }
+
+    /* центр: піднята зелена «монета» з кошиком у кремовому обідку */
+    .tab--cart { justify-content: flex-end; padding-bottom: 11px; color: var(--green-deep); }
+    .tab--cart .tab-label { font-weight: 600; }
+    .tab-orb {
+      position: relative; display: grid; place-items: center; width: 58px; height: 58px; margin-top: -26px; margin-bottom: 1px; border-radius: 50%;
+      background: radial-gradient(120% 120% at 30% 20%, #557a3e 0%, var(--green) 45%, var(--green-deep) 100%);
+      color: var(--cream);
+      box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px rgba(110, 75, 48, 0.12), 0 14px 22px -10px rgba(31, 46, 22, 0.7);
+      transition: transform 0.3s var(--ease);
+    }
+    .tab--cart:active .tab-orb { transform: scale(0.94); }
+    .tab-count {
+      position: absolute; top: -2px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+      background: var(--terra-strong); color: #fff; box-shadow: 0 0 0 2px var(--paper);
+      font-size: 0.6875rem; font-weight: 700; line-height: 22px; text-align: center;
+    }
+    .tab-count.bump { animation: tab-bump 0.4s var(--ease); }
+    @keyframes tab-bump { 40% { transform: scale(1.3); } }
+    .tab:focus-visible { outline: none; }
+    .tab:focus-visible .tab-ic, .tab--cart:focus-visible .tab-orb { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+  }
+  @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+    .tabbar { transition: none; }
+  }
+</style>

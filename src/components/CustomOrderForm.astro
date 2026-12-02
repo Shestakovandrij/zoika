@@ -1,0 +1,49 @@
+---
+import OrderFields from './OrderFields.astro';
+import { useT, href, type Lang } from '../i18n';
+// prefix: унікальні id полів, бо форма є і на головній, і в попапі (components/CustomOrderModal.astro)
+interface Props { lang: Lang; prefix?: string }
+const { lang, prefix = 'c' } = Astro.props;
+const id = (n: string) => `${prefix}-${n}`;
+const t = useT(lang);
+const f = t.form;
+---
+<form class="form-grid form-grid--2 custom-form" data-custom-form novalidate>
+  <OrderFields lang={lang} prefix={prefix} />
+  <div class="field span-2">
+    <span class="label" id={id('kind-l')}>{f.kind}</span>
+    <div class="kinds" role="radiogroup" aria-labelledby={id('kind-l')}>
+      {Object.entries(f.kinds).map(([v, l], i) => (
+        <label class="kind"><input type="radio" name="kind" value={v} checked={i === 0} /><span>{l}</span></label>
+      ))}
+    </div>
+  </div>
+  <div class="field span-2">
+    <label for={id('volume')}>{f.volume}</label>
+    <input id={id('volume')} name="volume" maxlength="120" placeholder={f.volumePh} />
+  </div>
+  <div class="field span-2">
+    <label for={id('message')}>{f.message} <span class="req" aria-hidden="true">*</span></label>
+    <textarea class="msg" id={id('message')} name="comment" rows="2" required minlength="5" maxlength="1500" aria-describedby={id('message-err')} data-err={f.errors.message}></textarea>
+    <p class="error" id={id('message-err')} aria-live="polite"></p>
+  </div>
+  <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="span-2 custom-submit">
+    <button type="submit" class="btn btn--accent" data-sending-label={t.cart.sending}>{f.send}</button>
+    <p class="form-note">{f.consent} <a href={href(lang, '/privacy/')}>{f.consentLink}</a></p>
+  </div>
+  <p class="form-status span-2" data-form-status role="status" aria-live="polite"></p>
+</form>
+<style>
+  .custom-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .custom-submit .form-note { margin: 0; flex: 1 1 220px; }
+  /* тип запиту: ті самі «таблетки», що й вибір месенджера */
+  .kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 639px) { .kind span { min-height: 36px; padding: 6px 12px; font-size: 0.8125rem; } }
+  .kind { position: relative; cursor: pointer; }
+  .kind input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .kind span { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(110, 75, 48, 0.26); background: #fffdf8; font-size: 0.875rem; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+  .kind input:checked + span { background: var(--green); border-color: var(--green); color: var(--cream); }
+  .kind input:focus-visible + span { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+  .msg { min-height: 96px; }
+</style>

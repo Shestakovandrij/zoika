@@ -1,0 +1,38 @@
+{
+  "uk": {
+    "title": "Іскристий",
+    "slug": "iskrystyi",
+    "category": "hard",
+    "weight_g": 250,
+    "price_uah": 265,
+    "status": "made_to_order",
+    "excerpt": "",
+    "description": "",
+    "composition": "Козине молоко",
+    "storage": "Зберігайте в холодильнику при +2…+6 °C, загорнутим у пергамент або воскований папір. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
+    "pairing": "",
+    "images": [
+      "../../assets/cheeses/iskrystyi.jpg"
+    ],
+    "featured": false,
+    "sort": 80
+  },
+  "en": {
+    "title": "Iskrystyi",
+    "slug": "iskrystyi",
+    "category": "hard",
+    "weight_g": 250,
+    "price_uah": 265,
+    "status": "made_to_order",
+    "excerpt": "",
+    "description": "",
+    "composition": "Goat milk",
+    "storage": "Keep refrigerated at +2…+6 °C, wrapped in parchment or wax paper. Let it rest at room temperature for 30–40 minutes before serving",
+    "pairing": "",
+    "images": [
+      "../../assets/cheeses/iskrystyi.jpg"
+    ],
+    "featured": false,
+    "sort": 80
+  }
+}

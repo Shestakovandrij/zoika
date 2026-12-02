@@ -1,0 +1,110 @@
+# Адмінка Decap CMS: редагування сирів і контактів без програміста.
+# Кожна збережена правка = коміт у GitHub → GitHub Action збирає сайт і заливає на хостинг.
+
+backend:
+  name: github
+  repo: OWNER/zoika-site # [налаштувати] репозиторій сайту
+  branch: main
+  # base_url: https://zoika-oauth.example.workers.dev # [налаштувати] OAuth-проксі для входу (див. README)
+  commit_messages:
+    create: 'Додано {{collection}} «{{slug}}»'
+    update: 'Оновлено {{collection}} «{{slug}}»'
+    delete: 'Видалено {{collection}} «{{slug}}»'
+    uploadMedia: 'Завантажено фото {{path}}'
+    deleteMedia: 'Видалено фото {{path}}'
+
+# Локальна перевірка без GitHub: `npm run cms` + `npm run dev`, далі http://localhost:4321/admin/
+local_backend: true
+
+locale: uk
+site_url: https://zoika.example.com
+display_url: https://zoika.example.com
+logo_url: /icon-192.png
+
+# Фото сирів лежать у src/assets/cheeses і проходять оптимізацію (AVIF/WebP) під час збірки.
+media_folder: src/assets/cheeses
+public_folder: ../../assets/cheeses
+
+i18n:
+  structure: single_file
+  locales: [uk, en]
+  default_locale: uk
+
+collections:
+  - name: cheeses
+    label: Сири
+    label_singular: Сир
+    description: Каталог сирів. Поля з позначкою EN заповнюються окремо для англійської версії.
+    folder: src/content/cheeses
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: '{{fields.slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{price_uah}} грн'
+    sortable_fields: [title, price_uah, sort]
+    i18n: true
+    fields:
+      - { label: Назва, name: title, widget: string, i18n: true }
+      - label: Адреса сторінки
+        name: slug
+        widget: string
+        i18n: duplicate
+        hint: 'Латиницею, через дефіс, напр. tverdyi-12. Після публікації краще не змінювати.'
+        pattern: ['^[a-z0-9-]+$', 'Лише малі латинські літери, цифри й дефіс']
+      - label: Категорія
+        name: category
+        widget: select
+        i18n: duplicate
+        options:
+          - { label: Тверді, value: hard }
+          - { label: Напівтверді, value: semi-hard }
+          - { label: М’які, value: soft }
+          - { label: Подарункові набори, value: gift }
+      - { label: 'Вага, г', name: weight_g, widget: number, value_type: int, min: 1, i18n: duplicate }
+      - { label: 'Витримка, місяців', name: aging_months, widget: number, value_type: int, min: 0, max: 60, required: false, i18n: duplicate, hint: 'Для м’яких сирів і наборів можна залишити порожнім.' }
+      - { label: 'Ціна за шт., грн', name: price_uah, widget: number, value_type: int, min: 1, i18n: duplicate }
+      - label: Статус
+        name: status
+        widget: select
+        i18n: duplicate
+        default: made_to_order
+        options:
+          - { label: Під замовлення, value: made_to_order }
+          - { label: В наявності, value: in_stock }
+      - { label: Короткий опис (для картки), name: excerpt, widget: text, i18n: true }
+      - { label: Опис і смак, name: description, widget: text, i18n: true, required: false }
+      - { label: Склад, name: composition, widget: text, i18n: true }
+      - { label: Зберігання, name: storage, widget: text, i18n: true }
+      - { label: З чим подавати, name: pairing, widget: text, i18n: true, required: false }
+      - label: Фото
+        name: images
+        widget: list
+        i18n: false # фото спільні для обох мов, зберігаються в українській частині
+        required: false
+        hint: 'Перше фото — головне. Бажано горизонтальні, від 1200 px завширшки.'
+        field: { label: Фото, name: image, widget: image, choose_url: false }
+      - { label: Показувати в «Популярних сирах», name: featured, widget: boolean, default: false, i18n: duplicate }
+      - { label: Порядок у каталозі, name: sort, widget: number, value_type: int, default: 100, i18n: duplicate, hint: 'Менше число = вище в списку.' }
+
+  - name: settings
+    label: Налаштування
+    editor: { preview: false }
+    files:
+      - name: contacts
+        label: Контакти
+        file: src/data/contacts.json
+        format: json
+        fields:
+          - { label: Телефон, name: phone, widget: string, required: false, hint: 'У форматі +380 67 123 45 67' }
+          - { label: Пошта, name: email, widget: string, required: false }
+          - { label: Telegram (username без @), name: telegram, widget: string, required: false }
+          - { label: Viber (номер), name: viber, widget: string, required: false }
+          - { label: WhatsApp (номер), name: whatsapp, widget: string, required: false }
+          - { label: Instagram (посилання), name: instagram, widget: string, required: false }
+          - { label: Facebook (посилання), name: facebook, widget: string, required: false }
+          - { label: Регіон (UA), name: region_uk, widget: string, required: false }
+          - { label: Регіон (EN), name: region_en, widget: string, required: false }
+          - { label: Графік (UA), name: hours_uk, widget: string, required: false }
+          - { label: Графік (EN), name: hours_en, widget: string, required: false }

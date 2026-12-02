@@ -1,0 +1,45 @@
+---
+import { asset } from '../i18n';
+// Місце під фото від клієнта, з лінійним мотивом і підписом.
+type Motif = 'pasture' | 'milking' | 'milk' | 'cheesemaking' | 'aging' | 'packing' | 'farm' | 'goats' | 'soft' | 'gift';
+interface Props { motif: Motif; caption: string; tone?: 'straw' | 'sage' | 'cream' | 'terra'; shape?: 'blob' | 'rect' | 'circle' | 'torn'; mask?: 1 | 2; captionInside?: boolean; class?: string }
+const { motif, caption, tone = 'cream', shape = 'rect', mask = 1, captionInside = false, class: cls } = Astro.props;
+const m: Record<Motif, string> = {
+  pasture: '<path d="M6 70c16-14 30-18 46-12s26 4 40-6 20-8 26-6"/><path d="M4 82c22-10 46-12 70-6s34 4 42 0"/><circle cx="88" cy="22" r="9"/><path d="M20 62v-12M28 60v-12M36 59v-12M16 52h24"/>',
+  goats: '<path d="M6 74c18-12 34-14 50-8s30 4 58-4"/><path d="M40 56c-6 0-10-6-8-12l4-10c2-4 8-6 12-4l8 4h10c6 0 10 4 10 10v12"/><path d="M38 34c-2-6-6-10-12-10M44 34c0-6 2-12 8-14"/><path d="M48 58v12M70 58v12"/>',
+  milking: '<path d="M34 34h52l-6 44H40z"/><path d="M34 34c0-10 52-10 52 0"/><path d="M42 46h36"/><path d="M60 16c-4 6-6 10-6 13a6 6 0 0 0 12 0c0-3-2-7-6-13z"/>',
+  milk: '<path d="M44 18h24v10l8 12v38a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V40l8-12z"/><path d="M36 52h40"/><path d="M90 52c6 4 10 10 10 16M84 64c4 2 6 6 6 10"/>',
+  cheesemaking: '<path d="M22 40h76v28a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14z"/><path d="M16 40h88"/><path d="M60 40V16M50 16h20"/><path d="M38 54c8 4 16 4 22 0s14-4 22 0"/>',
+  aging: '<path d="M14 30h92M14 62h92M18 30v52M102 30v52"/><ellipse cx="38" cy="22" rx="14" ry="5"/><path d="M24 22v4c0 3 6 5 14 5s14-2 14-5v-4"/><ellipse cx="76" cy="22" rx="14" ry="5"/><path d="M62 22v4c0 3 6 5 14 5s14-2 14-5v-4"/><ellipse cx="56" cy="54" rx="14" ry="5"/><path d="M42 54v4c0 3 6 5 14 5s14-2 14-5v-4"/>',
+  packing: '<path d="M22 36h76v42H22z"/><path d="M22 36l10-14h56l10 14"/><path d="M60 22v56"/><path d="M60 36c-10-12-22-10-18-2 3 5 12 4 18 2zM60 36c10-12 22-10 18-2-3 5-12 4-18 2z"/>',
+  soft: '<ellipse cx="44" cy="46" rx="30" ry="9"/><path d="M14 46v12c0 5 13 9 30 9s30-4 30-9V46"/><path d="M80 66c0-16 6-26 16-26s16 10 16 26z"/><path d="M90 50c2-2 4-3 6-3"/><path d="M8 76h106"/>',
+  gift: '<path d="M24 40h72v40H24z"/><path d="M18 30h84v10H18z"/><path d="M60 30v50"/><path d="M60 30c-8-12-24-12-20-2 3 6 14 4 20 2zM60 30c8-12 24-12 20-2-3 6-14 4-20 2z"/>',
+  farm: '<path d="M26 78V44l26-20 26 20v34z"/><path d="M20 48l32-26 32 26"/><path d="M44 78V60h16v18"/><path d="M84 78V64M96 78V64M84 70h20M104 78V64"/><path d="M6 78h110"/>',
+};
+---
+<figure class:list={['photo-slot', `photo-slot--${tone}`, `photo-slot--${shape}`, captionInside && 'photo-slot--inside', cls]} style={shape === 'torn' ? `--mask:url(${asset(`/brand/vignette-${mask}.png`)})` : undefined}>
+  <div class="photo-slot-frame">
+    <svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={m[motif]} />
+  </div>
+  <figcaption><span aria-hidden="true">[фото]</span> {caption}</figcaption>
+</figure>
+<style>
+  .photo-slot { margin: 0; display: grid; gap: 10px; }
+  .photo-slot-frame { aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--brown); background-image: var(--paper-texture); border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px rgba(110, 75, 48, 0.14); }
+  .photo-slot--blob .photo-slot-frame { border-radius: var(--blob); }
+  /* Коло: перегукується з круглою ілюстрацією логотипа й сирною головкою. */
+  .photo-slot--circle .photo-slot-frame { aspect-ratio: 1; border-radius: 50%; }
+  .photo-slot--circle.photo-slot--inside figcaption { bottom: 13%; }
+  /* «Рваний аркуш»: той самий силует, що в мальованих ілюстрацій (маски — tools/make_vignettes.py) */
+  .photo-slot--torn .photo-slot-frame { aspect-ratio: 1; border-radius: 0; box-shadow: none; -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat; }
+  .photo-slot--torn.photo-slot--inside figcaption { bottom: 20%; }
+  .photo-slot--inside { position: relative; }
+  .photo-slot--inside figcaption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 12px; border-radius: 999px; background: rgba(251, 247, 238, 0.94); color: var(--brown); font-size: 0.75rem; box-shadow: 0 2px 8px -4px rgba(63, 52, 30, 0.4); }
+  .photo-slot--cream .photo-slot-frame { background-color: var(--paper); }
+  .photo-slot--straw .photo-slot-frame { background-color: var(--straw-soft); }
+  .photo-slot--sage .photo-slot-frame { background-color: var(--sage-soft); }
+  .photo-slot--terra .photo-slot-frame { background-color: var(--terra-soft); }
+  .photo-slot svg { width: 46%; opacity: 0.75; }
+  figcaption { font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); }
+  figcaption span { color: var(--terra-strong); font-weight: 700; margin-right: 4px; }
+</style>

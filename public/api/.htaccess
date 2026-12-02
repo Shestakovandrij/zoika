@@ -1,0 +1,5 @@
+Options -Indexes
+# Конфіг і службові файли не віддаємо браузеру.
+<FilesMatch "^(config\.php|.*\.example\.php|zoika_rl_.*)$">
+  Require all denied
+</FilesMatch>

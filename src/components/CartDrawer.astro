@@ -1,0 +1,145 @@
+---
+import Icon from './Icon.astro';
+import OrderFields from './OrderFields.astro';
+import { useT, href, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const f = t.form;
+---
+<dialog class="drawer" id="cart-drawer" aria-labelledby="cart-title" data-drawer data-view="cart">
+  <div class="drawer-inner">
+    <header class="drawer-head">
+      <button type="button" class="drawer-back" data-view-go="cart" aria-label={t.cart.back}><Icon name="arrowLeft" /></button>
+      <h2 id="cart-title" class="drawer-title">
+        <span data-title-for="cart">{t.cart.title}</span>
+        <span data-title-for="form">{t.cart.formTitle}</span>
+      </h2>
+      <button type="button" class="drawer-close" data-drawer-close aria-label={t.nav.close}><Icon name="close" /></button>
+    </header>
+
+    <!-- 1. Список сирів -->
+    <section class="drawer-view" data-view-panel="cart">
+      <div class="cart-empty" data-cart-empty>
+        <p>{t.cart.empty}</p>
+        <a class="btn" href={href(lang, '/catalog/')}>{t.cart.toCatalog}</a>
+      </div>
+      <ul class="cart-list" data-cart-list></ul>
+      <div class="cart-summary" data-cart-summary>
+        <div class="ship">
+          <p class="ship-text" data-ship-text></p>
+          <div class="ship-bar" aria-hidden="true"><span data-ship-bar></span></div>
+        </div>
+        <p class="cart-total"><span>{t.cart.total}</span><strong data-cart-total>0</strong></p>
+        <p class="cart-note">{t.cart.noPay}</p>
+        <button type="button" class="btn btn--accent btn--block" data-view-go="form">{t.cart.checkout}<Icon name="arrow" size={20} /></button>
+      </div>
+    </section>
+
+    <!-- 2. Форма -->
+    <section class="drawer-view" data-view-panel="form">
+      <form class="form-grid" data-order-form novalidate>
+        <div class="cart-mini" data-cart-mini></div>
+        <OrderFields lang={lang} prefix="o" />
+        <div class="field">
+          <label for="o-city">{f.city} <span class="req" aria-hidden="true">*</span></label>
+          <input id="o-city" name="city" autocomplete="address-level2" required minlength="2" maxlength="80" aria-describedby="o-city-err" data-err={f.errors.city} />
+          <p class="error" id="o-city-err" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="o-delivery">{f.delivery}</label>
+          <select id="o-delivery" name="delivery">
+            {Object.entries(f.deliveries).map(([v, l]) => <option value={v}>{l}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label for="o-branch">{f.branch}</label>
+          <input id="o-branch" name="branch" maxlength="160" />
+        </div>
+        <div class="field">
+          <label for="o-comment">{f.comment}</label>
+          <textarea id="o-comment" name="comment" maxlength="1000" placeholder={f.commentPh}></textarea>
+        </div>
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+        <p class="form-note">{t.cart.noPay}</p>
+        <p class="form-note">{f.consent} <a href={href(lang, '/privacy/')}>{f.consentLink}</a></p>
+        <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+        <button type="submit" class="btn btn--accent btn--block" data-sending-label={t.cart.sending}>{t.cart.send}</button>
+      </form>
+    </section>
+
+    <!-- 3. Дякуємо -->
+    <section class="drawer-view drawer-success" data-view-panel="success" tabindex="-1">
+      <svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="var(--sage-soft)" /><path d="M36 62l16 16 34-36" fill="none" stroke="var(--green)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <h3>{t.cart.successTitle}</h3>
+      <p>{t.cart.successText}</p>
+      <button type="button" class="btn" data-drawer-close>{t.cart.successClose}</button>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" data-toast role="status" aria-live="polite" hidden>
+  <span data-toast-text>{t.cart.toastAdded}</span>
+  <button type="button" data-cart-open>{t.cart.toastOpen}</button>
+</div>
+
+<style>
+  .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; background: var(--cream); background-image: var(--paper-texture); color: var(--ink); box-shadow: -30px 0 60px -30px rgba(40, 30, 10, 0.5); }
+  .drawer::backdrop { background: rgba(42, 42, 34, 0.45); }
+  @media (prefers-reduced-motion: no-preference) {
+    .drawer[open] { animation: slide-in 0.35s var(--ease); }
+    .drawer[open]::backdrop { animation: fade 0.35s ease; }
+  }
+  @keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  .drawer-inner { display: flex; flex-direction: column; height: 100%; }
+  .drawer-head { display: flex; align-items: center; gap: 8px; padding: 16px 16px 12px 24px; border-bottom: 1px solid var(--line); }
+  .drawer-title { font-size: 1.5rem; margin: 0; flex: 1; }
+  .drawer-close, .drawer-back { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--green); cursor: pointer; }
+  .drawer-close:hover, .drawer-back:hover { background: var(--sage-soft); }
+  .drawer-back { display: none; margin-left: -12px; }
+  .drawer[data-view='form'] .drawer-back { display: grid; }
+  [data-title-for] { display: none; }
+  .drawer[data-view='cart'] [data-title-for='cart'], .drawer[data-view='success'] [data-title-for='cart'], .drawer[data-view='form'] [data-title-for='form'] { display: inline; }
+  .drawer-view { display: none; flex: 1; overflow-y: auto; padding: 20px 24px 28px; }
+  .drawer[data-view='cart'] [data-view-panel='cart'], .drawer[data-view='form'] [data-view-panel='form'], .drawer[data-view='success'] [data-view-panel='success'] { display: flex; flex-direction: column; }
+  .cart-empty { text-align: center; padding: 40px 0; display: none; }
+  .drawer.is-empty .cart-empty { display: block; }
+  .drawer.is-empty .cart-summary, .drawer.is-empty .cart-list { display: none; }
+  .cart-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 0; }
+  .cart-summary { margin-top: auto; display: grid; gap: 14px; padding-top: 18px; border-top: 1.5px dashed var(--line); }
+  .ship-text { margin: 0 0 8px; font-size: 0.9375rem; font-weight: 600; color: var(--green); }
+  .ship-bar { height: 8px; border-radius: 99px; background: var(--sage-soft); overflow: hidden; }
+  .ship-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--sage), var(--green)); border-radius: inherit; transition: width 0.5s var(--ease); }
+  .cart-total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 700; }
+  .cart-total strong { font: 700 1.6rem var(--font-head); color: var(--ink); }
+  .cart-note { margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+  .drawer-success { align-items: center; justify-content: center; text-align: center; gap: 4px; }
+  .drawer-success h3 { font-size: 1.6rem; margin-top: 16px; }
+  .drawer-success p { max-width: 32ch; color: var(--ink-soft); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(20px + var(--tabbar-space)); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 20px; border-radius: 999px; background: var(--green-deep); color: var(--cream); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.5); font-weight: 600; max-width: calc(100vw - 32px); }
+  .toast[hidden] { display: none; }
+  .toast button { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--straw); color: var(--ink); font: 700 0.9375rem var(--font-body); cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) { .toast:not([hidden]) { animation: toast-in 0.3s var(--ease); } }
+  @keyframes toast-in { from { transform: translate(-50%, 16px); opacity: 0; } }
+</style>
+<style is:global>
+  /* Рядки кошика генеруються скриптом, тому стилі глобальні. */
+  .cart-item { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  /* мініатюра сиру зліва на всю висоту позиції; фото на білому тлі, тож плитка теж біла */
+  .cart-item-img { grid-column: 1; grid-row: 1 / span 3; align-self: start; display: block; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgba(110, 75, 48, 0.12); }
+  .cart-item-img img { width: 100%; height: 100%; object-fit: contain; }
+  .cart-item-title { grid-column: 2; grid-row: 1; }
+  .cart-item-title { font: 600 1.05rem/1.3 var(--font-head); color: var(--ink); text-decoration: none; }
+  .cart-item-title:hover { color: var(--terra-strong); }
+  .cart-item-meta { grid-column: 2 / -1; font-size: 0.875rem; color: var(--ink-soft); }
+  .cart-item-sum { grid-column: 3; grid-row: 1; font-weight: 700; text-align: right; white-space: nowrap; }
+  .cart-item-ctrl { grid-column: 2 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .cart-item-ctrl .qty { height: 38px; }
+  .cart-item-remove { border: 0; background: none; color: var(--ink-soft); font: 600 0.875rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 4px; }
+  .cart-item-remove:hover { color: var(--terra-strong); }
+  .cart-mini { grid-column: 1 / -1; padding: 12px 16px; border-radius: 14px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.9375rem; }
+  .cart-mini ul { margin: 0 0 6px; padding-left: 18px; }
+  .cart-mini p { margin: 0; font-weight: 700; }
+</style>

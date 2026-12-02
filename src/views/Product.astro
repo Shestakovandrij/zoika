@@ -1,0 +1,202 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import CheeseArt from '../components/CheeseArt.astro';
+import CheeseCard from '../components/CheeseCard.astro';
+import Qty from '../components/Qty.astro';
+import Icon from '../components/Icon.astro';
+import { useT, href, asset, formatPrice, formatWeight, type Lang } from '../i18n';
+import { getCheeses, type Cheese } from '../lib/cheeses';
+import { SITE } from '../site.config.mjs';
+
+interface Props { lang: Lang; cheese: Cheese }
+const { lang, cheese: c } = Astro.props;
+const t = useT(lang);
+const p = t.product;
+const all = await getCheeses(lang);
+const similar = all.filter((x) => x.category === c.category && x.slug !== c.slug).slice(0, 4);
+// рівно 4 картки, як ряд «Популярних сирів» на головній: спершу та сама категорія, потім інші
+const fill = similar.length < 4 ? all.filter((x) => x.category !== c.category && x.slug !== c.slug).slice(0, 4 - similar.length) : [];
+const related = [...similar, ...fill];
+const abs = (path: string) => new URL(path, SITE.url).href;
+const imgs = c.images;
+
+const description = `${c.excerpt.replace(/^\[(демо|demo)\]\s*/, '')} ${t.categories[c.category]}, ${formatWeight(c.weight_g, lang)}${c.aging_months ? `, ${t.units.months(c.aging_months)}` : ''}. ${formatPrice(c.price_uah, lang)}.`.trim();
+
+const productLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: c.title,
+  description: c.description?.trim() || description,
+  sku: c.slug,
+  category: t.categories[c.category],
+  brand: { '@type': 'Brand', name: t.brand.name },
+  image: imgs.length ? imgs.map((i) => abs(i.src)) : [abs(asset(`/og-${lang}.jpg`))],
+  weight: { '@type': 'QuantitativeValue', value: c.weight_g, unitCode: 'GRM' },
+  offers: {
+    '@type': 'Offer',
+    price: c.price_uah,
+    priceCurrency: 'UAH',
+    availability: c.status === 'in_stock' ? 'https://schema.org/InStock' : 'https://schema.org/MadeToOrder',
+    url: abs(c.url),
+    seller: { '@id': abs(asset('/#org')) },
+    areaServed: 'UA',
+  },
+};
+const crumbsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.nav.home, item: abs(href(lang, '/')) },
+    { '@type': 'ListItem', position: 2, name: t.catalog.title, item: abs(href(lang, '/catalog/')) },
+    { '@type': 'ListItem', position: 3, name: t.categories[c.category], item: abs(href(lang, `/catalog/?cat=${c.category}`)) },
+    { '@type': 'ListItem', position: 4, name: c.title, item: abs(c.url) },
+  ],
+};
+---
+<Base lang={lang} title={`${c.title} — ${t.brand.name}`} description={description} path={`/cheese/${c.slug}/`} jsonLd={[productLd, crumbsLd]}>
+  <section class="product">
+    <div class="container">
+      <Breadcrumbs items={[
+        { label: t.nav.home, href: href(lang, '/') },
+        { label: t.catalog.title, href: href(lang, '/catalog/') },
+        { label: t.categories[c.category], href: href(lang, `/catalog/?cat=${c.category}`) },
+        { label: c.title },
+      ]} />
+      <div class="product-grid">
+        <div class="gallery" data-gallery>
+          {imgs.length ? (
+            <>
+              {imgs.map((img, i) => (
+                <div class="slide" data-slide hidden={i !== 0}>
+                  <Picture src={img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 760, 1100]} sizes="(min-width: 980px) 580px, 92vw" alt={`${c.title} — ${p.photo} ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} />
+                </div>
+              ))}
+              {imgs.length > 1 && (
+                <div class="thumbs" role="group" aria-label={p.gallery}>
+                  {imgs.map((img, i) => (
+                    <button type="button" data-thumb={i} aria-current={String(i === 0)} aria-label={`${p.photo} ${i + 1}`}>
+                      <Picture src={img} formats={['webp']} widths={[120]} sizes="80px" alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div class="slide"><CheeseArt category={c.category} aging={c.aging_months} label={c.title} /></div>
+          )}
+        </div>
+
+        <div class="info">
+          <div class="badges">
+            {c.aging_months ? <span class="badge badge--aging">{t.card.aging}: {t.units.months(c.aging_months)}</span> : null}
+            <span class="badge badge--status" data-status={c.status}>{t.status[c.status]}</span>
+          </div>
+          <h1>{c.title}</h1>
+          {c.excerpt?.trim() && <p class="excerpt">{c.excerpt}</p>}
+          <dl class="facts">
+            <div><dt>{t.card.weight}</dt><dd>{formatWeight(c.weight_g, lang)}</dd></div>
+            {c.aging_months ? <div><dt>{t.card.aging}</dt><dd>{t.units.months(c.aging_months)}</dd></div> : null}
+            <div><dt>{p.milk}</dt><dd>{p.milkValue}</dd></div>
+            <div><dt>{p.status}</dt><dd>{t.status[c.status]}</dd></div>
+          </dl>
+          <div class="buy" data-buy>
+            <p class="price"><strong>{formatPrice(c.price_uah, lang)}</strong> <span>{t.units.perItem} · {formatWeight(c.weight_g, lang)}</span></p>
+            <div class="buy-row">
+              <Qty lang={lang} id={`qty-main-${c.slug}`} />
+              <button type="button" class="btn" data-add={c.slug} data-added-label={t.card.added}>{t.card.add}</button>
+            </div>
+            <button type="button" class="btn btn--accent btn--block" data-order-now={c.slug}>{p.orderNow}<Icon name="arrow" size={20} /></button>
+            <p class="buy-note"><Icon name="truck" size={20} />{p.deliveryNote}</p>
+          </div>
+        </div>
+
+      <section class="details" aria-labelledby="details-title">
+        <h2 id="details-title">{p.details}</h2>
+        <div class="details-grid">
+          {(c.description?.trim() || c.pairing?.trim()) && (
+            <div class="details-main">
+              {c.description?.trim() && <><h3>{p.taste}</h3><p>{c.description}</p></>}
+              {c.pairing?.trim() && <><h3>{p.pairing}</h3><p>{c.pairing}</p></>}
+            </div>
+          )}
+          <dl class="details-list">
+            <div><dt>{p.composition}</dt><dd>{c.composition}</dd></div>
+            <div><dt>{p.milk}</dt><dd>{p.milkValue}</dd></div>
+            <div><dt>{t.card.weight}</dt><dd>{formatWeight(c.weight_g, lang)}</dd></div>
+            {c.aging_months ? <div><dt>{t.card.aging}</dt><dd>{t.units.months(c.aging_months)}</dd></div> : null}
+            <div><dt>{p.storage}</dt><dd>{c.storage}</dd></div>
+          </dl>
+        </div>
+      </section>
+      </div>
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section related" aria-labelledby="related-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="related-title">{p.similar}</h2>
+          <a class="link-arrow" href={href(lang, '/catalog/')}>{p.backToCatalog}<Icon name="arrow" size={20} /></a>
+        </div>
+        <ul class="card-grid">
+          {related.map((r) => <li><CheeseCard cheese={r} lang={lang} /></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+</Base>
+<style>
+  .product { padding: clamp(20px, 3vw, 40px) 0 clamp(40px, 6vw, 80px); }
+  .product-grid { display: grid; gap: 32px; margin-top: 24px; }
+  /* десктоп: фото й «Про сир» ліворуч, ціна й кнопки праворуч закріплені й їдуть разом зі скролом до кінця опису.
+     Телефон: фото → ціна й кнопки → опис (порядок у розмітці) */
+  @media (min-width: 900px) {
+    .product-grid { grid-template-columns: 1.05fr 1fr; grid-template-areas: 'gallery info' 'details info'; column-gap: 64px; row-gap: 0; align-items: start; }
+    .gallery { grid-area: gallery; }
+    .details { grid-area: details; }
+    .info { grid-area: info; position: sticky; top: calc(var(--header-h) + 24px); }
+  }
+  .slide { border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 0 0 1px rgba(110, 75, 48, 0.1); background: #f2e8d2; isolation: isolate; }
+  .slide[hidden] { display: none; }
+  /* фото клієнта на білому тлі: multiply робить біле кольором фону, тінь сиру лишається */
+  .slide :global(img) { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+  .thumbs button { background: #f2e8d2; }
+  .thumbs :global(img) { mix-blend-mode: multiply; }
+  .thumbs { display: flex; gap: 10px; margin-top: 12px; }
+  .thumbs button { width: 80px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; cursor: pointer; background: none; }
+  .thumbs button[aria-current='true'] { border-color: var(--green); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .info h1 { font-size: var(--step-3); margin-bottom: 12px; }
+  .excerpt { font-size: var(--step-1); color: var(--ink-soft); line-height: 1.5; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 24px 0; border-radius: var(--radius); overflow: hidden; background: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
+  .facts div { background: var(--paper); padding: 12px 16px; }
+  /* непарна кількість фактів (напр. без витримки): останній на всю ширину, без порожньої клітинки */
+  .facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .facts dt { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brown); }
+  .facts dd { margin: 2px 0 0; font-weight: 600; }
+  .buy { display: grid; gap: 14px; padding: 24px; border-radius: var(--radius-lg); background: var(--paper); box-shadow: var(--shadow); }
+  .price { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+  .price strong { font: 700 2rem/1 var(--font-head); }
+  .price span { color: var(--ink-soft); }
+  .buy-row { display: flex; gap: 10px; }
+  .buy-row .btn { flex: 1; }
+  .buy-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+  .buy-note :global(svg) { flex: none; color: var(--terra-strong); }
+  .details { margin-top: clamp(48px, 7vw, 88px); }
+  .details-grid { display: grid; gap: 32px; }
+  .details-main h3 { margin-top: 8px; }
+  .details-main p { color: var(--ink-soft); max-width: 60ch; }
+  .details-list { margin: 0; display: grid; }
+  .details-list div { display: grid; grid-template-columns: minmax(110px, 0.4fr) 1fr; gap: 16px; padding: 14px 0; border-top: 1.5px solid var(--line); }
+  .details-list div:last-child { border-bottom: 1.5px solid var(--line); }
+  .details-list dt { font-weight: 700; color: var(--green); }
+  .details-list dd { margin: 0; color: var(--ink-soft); }
+  .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1099px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 599px) { .card-grid { grid-template-columns: 1fr; gap: 16px; } }
+  .card-grid > li { display: flex; }
+  .card-grid > li > :global(*) { flex: 1; }
+</style>

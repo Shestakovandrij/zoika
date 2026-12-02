@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro';
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; id: string; value?: number }
+const { lang, id, value = 1 } = Astro.props;
+const t = useT(lang);
+---
+<div class="qty" data-qty>
+  <button type="button" data-qty-step="-1" aria-label={t.card.less}><Icon name="minus" size={18} /></button>
+  <label class="visually-hidden" for={id}>{t.card.qty}</label>
+  <input id={id} type="number" inputmode="numeric" min="1" max="99" value={value} data-qty-input />
+  <button type="button" data-qty-step="1" aria-label={t.card.more}><Icon name="plus" size={18} /></button>
+</div>

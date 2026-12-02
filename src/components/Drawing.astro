@@ -1,0 +1,54 @@
+---
+// Малюнок олівцем (public/brand/sketch/<name>.webp) з анімацією «промальовування».
+// Як працює: невидиме «перо» (маска з осьових ліній штрихів, src/data/farm-drawing.json) проходить уздовж кожної
+// лінії малюнка й відкриває під собою оригінал. Ширина пера дорівнює товщині саме цього штриха, тож відкривається
+// лише лінія, без плям навколо. Кілька «пер» ведуть обриси безперервно (до найближчої наступної лінії) з рівною
+// швидкістю, потім швидко штрихують. Наприкінці маска розкривається повністю: кінцевий кадр = оригінал.
+// Колір = currentColor, прозорість задає батьківський блок. Старт, коли малюнок потрапляє в кадр
+// (data-draw → клас is-in, див. scripts/main.ts). Дані й таймінги генерує tools/make_drawing.py.
+import { asset } from '../i18n';
+type Data = { w: number; h: number; end: number; strokes: { d: string; w: number; s: number; t: number }[] };
+const all = import.meta.glob<Data>('../data/drawing-*.json', { eager: true, import: 'default' });
+interface Props { name: 'farm' | 'panorama' | 'field' | 'goat' | 'fence' | 'cheese' | 'footer'; class?: string }
+const { name, class: cls } = Astro.props;
+const { w, h, end, strokes } = all[`../data/drawing-${name}.json`];
+// унікальні id масок: на сторінці може бути кілька малюнків
+const uid = `dr-${name}-${Math.random().toString(36).slice(2, 7)}`;
+---
+<svg class:list={['farm-drawing', cls]} viewBox={`0 0 ${w} ${h}`} data-draw aria-hidden="true" focusable="false" style={`--end:${end}s`}>
+  <defs>
+    <mask id={`${uid}-pen`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        {strokes.map((s) => (
+          <path d={s.d} pathLength="1" stroke-width={s.w} style={`--d:${s.s}s;--t:${s.t}s`} />
+        ))}
+      </g>
+      <rect class="fd-all" width={w} height={h} fill="#fff" />
+    </mask>
+    <mask id={`${uid}-ink`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+      <image href={asset(`/brand/sketch/${name}.webp`)} width={w} height={h} />
+    </mask>
+  </defs>
+  <g mask={`url(#${uid}-pen)`}>
+    <rect width={w} height={h} fill="currentColor" mask={`url(#${uid}-ink)`} />
+  </g>
+</svg>
+<style>
+  .farm-drawing { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }
+  .farm-drawing path { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* до свого моменту штрих прихований повністю (інакше кругле закінчення лінії дає «крапку»);
+       рух пера рівномірний, лише з м'яким стартом і зупинкою */
+    :global(.js) .farm-drawing path {
+      stroke-dashoffset: 1.01;
+      opacity: 0;
+      transition:
+        stroke-dashoffset var(--t) cubic-bezier(0.3, 0.1, 0.7, 0.9) var(--d),
+        opacity 0s linear var(--d);
+    }
+    /* дрібні цятки, яких перо не торкнулося, м'яко проявляються в самому кінці */
+    :global(.js) .farm-drawing .fd-all { opacity: 0; transition: opacity 0.5s ease var(--end); }
+    :global(.js) .farm-drawing:global(.is-in) path { stroke-dashoffset: 0; opacity: 1; }
+    :global(.js) .farm-drawing:global(.is-in) .fd-all { opacity: 1; }
+  }
+</style>

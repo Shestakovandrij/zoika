@@ -1,0 +1,33 @@
+---
+// Бігучий рядок над шапкою. Для читачів екрана список один раз, копія для безшовної петлі прихована.
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const items = useT(lang).marquee;
+// гілочка трав з ілюстрації як роздільник
+const sprig = 'M0 0C-1-14 0-34 4-56M1-11C-5-15-11-17-16-26C-8-26-3-20 1-11zM2-22C8-26 13-30 16-39C8-37 4-31 2-22zM2-31C-3-35-7-39-9-48C-3-46 0-40 2-31z';
+---
+<div class="marquee" role="region" aria-label={lang === 'uk' ? 'Новини та умови' : 'News and terms'}>
+  <div class="marquee-track">
+    {[0, 1].map((copy) => (
+      <ul class="marquee-list" aria-hidden={copy === 1 ? 'true' : undefined}>
+        {[...items, ...items].map((text) => (
+          <li>
+            <span>{text}</span>
+            <svg viewBox="-20 -60 40 62" aria-hidden="true"><path d={sprig} /></svg>
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</div>
+<style>
+  .marquee { position: relative; z-index: 41; overflow: hidden; height: var(--marquee-h); background: var(--green-deep); color: var(--cream); }
+  .marquee-track { display: flex; width: max-content; height: 100%; animation: marquee 60s linear infinite; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  .marquee-list { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+  .marquee-list li { display: flex; align-items: center; gap: 28px; padding-right: 28px; white-space: nowrap; font-size: 0.75rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; }
+  .marquee-list svg { width: 10px; height: 16px; fill: var(--straw); stroke: var(--straw); stroke-width: 1.6; stroke-linecap: round; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+</style>

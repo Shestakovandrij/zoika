@@ -1,0 +1,155 @@
+---
+// Попап «Індивідуальне замовлення». Відкривається з будь-якого посилання на #custom-order (футер, каталог,
+// картки «М'які» / «Подарункові набори» з ?kind=…), див. scripts/main.ts → openCustom. Без JS посилання
+// просто веде до форми на головній.
+// Десктоп: діалог по центру у дві колонки. Ліворуч зелена панель із суттю (для кого, коли відповімо, ескіз сиру),
+// праворуч форма з власним прокручуванням і кнопкою, що завжди видна внизу.
+// Телефон: аркуш знизу (bottom sheet) з «ручкою», компактним заголовком і так само закріпленою кнопкою.
+// Після надсилання — екран подяки в тому самому вікні; при закритті форма скидається.
+import Icon from './Icon.astro';
+import CustomOrderForm from './CustomOrderForm.astro';
+import { useT, asset, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const h = t.home;
+const kinds = [['package', t.form.kinds.wholesale], ['utensils', t.form.kinds.horeca], ['store', t.form.kinds.shop], ['gift', t.form.kinds.gift]] as const;
+---
+<dialog class="cm" id="custom-modal" aria-labelledby="cm-title" data-cmodal data-state="form">
+  <div class="cm-box">
+    <aside class="cm-aside">
+      <span class="cm-handle" aria-hidden="true"></span>
+      <p class="cm-eyebrow">{h.customEyebrow}</p>
+      <h2 class="cm-title" id="cm-title">{h.customTitle}</h2>
+      <p class="cm-text">{h.customText}</p>
+      <ul class="cm-for">
+        {kinds.map(([ic, label]) => <li><Icon name={ic} size={18} />{label}</li>)}
+      </ul>
+      <p class="cm-reply"><Icon name="clock" size={16} />{h.customFormNote}</p>
+      <span class="cm-sketch" aria-hidden="true" style={`--sketch: url(${asset('/brand/sketch/cheese.webp')})`}></span>
+    </aside>
+
+    <button type="button" class="cm-close" data-cmodal-close aria-label={t.nav.close}><Icon name="close" size={22} /></button>
+
+    <div class="cm-main">
+      <p class="cm-form-title">{h.customFormTitle}</p>
+      <div class="cm-scroll">
+        <CustomOrderForm lang={lang} prefix="m" />
+      </div>
+      <section class="cm-done" data-cmodal-done tabindex="-1" aria-live="polite">
+        <span class="cm-done-icon"><Icon name="check" size={30} /></span>
+        <h3>{h.customDoneTitle}</h3>
+        <p>{t.form.customSuccess}</p>
+        <button type="button" class="btn" data-cmodal-close>{t.cart.successClose}</button>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  /* сторінка під попапом не прокручується */
+  :global(html:has(dialog.cm[open])) { overflow: hidden; }
+
+  .cm {
+    position: fixed; inset: 0; margin: auto; padding: 0; border: 0; background: transparent; color: var(--ink);
+    width: min(1000px, calc(100vw - 48px)); max-width: none; height: min(720px, calc(100dvh - 48px)); max-height: none; overflow: visible;
+  }
+  .cm::backdrop { background: rgba(30, 32, 22, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .cm-box {
+    position: relative; display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); height: 100%;
+    border-radius: 18px; overflow: hidden; background: #fbf7ee;
+    box-shadow: 0 2px 4px rgba(20, 20, 10, 0.12), 0 40px 90px -30px rgba(20, 20, 10, 0.6);
+  }
+
+  /* ліва панель */
+  .cm-aside {
+    position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 44px 40px 36px;
+    background-color: var(--green-deep); background-image: var(--paper-texture); color: rgba(247, 241, 227, 0.82);
+  }
+  .cm-handle { display: none; }
+  .cm-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--straw); }
+  .cm-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .cm-title { margin: 14px 0 0; font: 600 clamp(2.2rem, 1.8rem + 1.2vw, 2.9rem)/1 var(--font-head); color: var(--cream); text-wrap: balance; }
+  .cm-text { margin: 14px 0 0; font-size: 0.9375rem; line-height: 1.55; }
+  .cm-for { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid rgba(247, 241, 227, 0.16); }
+  .cm-for li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(247, 241, 227, 0.12); font: 600 1.25rem/1.2 var(--font-head); color: var(--cream); }
+  .cm-for li :global(svg) { flex: none; color: var(--straw); }
+  .cm-reply { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-size: 0.8125rem; color: rgba(247, 241, 227, 0.65); }
+  .cm-reply :global(svg) { flex: none; color: var(--straw); }
+  /* ескіз сирної головки в кутку, ледь видимий */
+  .cm-sketch { position: absolute; right: -6%; bottom: -4%; width: 62%; aspect-ratio: 1000 / 463; background: var(--straw); opacity: 0.13; -webkit-mask: var(--sketch) center / contain no-repeat; mask: var(--sketch) center / contain no-repeat; mask-mode: luminance; pointer-events: none; }
+
+  .cm-close {
+    position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 1px solid rgba(110, 75, 48, 0.18); border-radius: 50%; background: #fffdf8; color: var(--green-deep); cursor: pointer;
+    transition: background 0.2s, transform 0.3s var(--ease);
+  }
+  .cm-close:hover { background: var(--sage-soft); transform: rotate(90deg); }
+  .cm-close:focus-visible { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+
+  /* права частина: заголовок, прокручувана форма, кнопка закріплена знизу */
+  .cm-main { display: flex; flex-direction: column; min-height: 0; }
+  .cm-form-title { margin: 0; padding: 36px 76px 14px 40px; font: 600 1.6rem/1.15 var(--font-head); color: var(--ink); border-bottom: 1px solid rgba(196, 150, 80, 0.3); }
+  .cm-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 40px 0; }
+
+  /* щільна форма (як на головній) */
+  .cm-scroll :global(.form-grid) { gap: 14px 12px; }
+  .cm-scroll :global(.field) { gap: 5px; }
+  .cm-scroll :global(.field label), .cm-scroll :global(.field .label) { font-size: 0.75rem; }
+  .cm-scroll :global(.field input), .cm-scroll :global(.field textarea) { min-height: 44px; padding: 10px 12px; border-radius: 10px; }
+  .cm-scroll :global(.field textarea.msg) { min-height: 88px; }
+  .cm-scroll :global(.chips .chip span), .cm-scroll :global(.kinds .kind span) { min-height: 34px; padding: 5px 13px; font-size: 0.8125rem; }
+  .cm-scroll :global(.custom-submit) {
+    position: sticky; bottom: 0; z-index: 2; margin: 4px -40px 0; padding: 16px 40px 22px;
+    background: linear-gradient(180deg, rgba(251, 247, 238, 0), #fbf7ee 22%); border-top: 1px solid rgba(110, 75, 48, 0.08);
+  }
+  .cm-scroll :global(.custom-submit .form-note) { font-size: 0.75rem; }
+
+  /* екран подяки */
+  .cm-done { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 40px; text-align: center; outline: none; }
+  .cm-done-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--green); color: var(--cream); box-shadow: 0 0 0 6px #fbf7ee, 0 0 0 7px rgba(217, 180, 90, 0.6); }
+  .cm-done h3 { margin: 18px 0 0; font: 600 2rem/1.1 var(--font-head); }
+  .cm-done p { margin: 0 0 18px; max-width: 34ch; color: var(--ink-soft); }
+  .cm[data-state='done'] .cm-done { display: flex; }
+  .cm[data-state='done'] .cm-scroll, .cm[data-state='done'] .cm-form-title { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cm[open] { animation: cm-in 0.45s var(--ease); }
+    .cm[open]::backdrop { animation: cm-fade 0.35s ease; }
+  }
+  @keyframes cm-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+  @keyframes cm-fade { from { opacity: 0; } }
+
+  /* планшет: ліва панель вужча, без списку */
+  @media (max-width: 899px) {
+    .cm-box { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); }
+    .cm-aside { padding: 36px 28px 28px; }
+    .cm-for { display: none; }
+  }
+
+  /* телефон: аркуш знизу */
+  @media (max-width: 679px) {
+    .cm { inset: auto 0 0 0; margin: 0; width: 100%; height: auto; max-height: calc(100dvh - 24px); }
+    .cm-box { display: flex; flex-direction: column; height: auto; max-height: calc(100dvh - 24px); border-radius: 22px 22px 0 0; }
+    .cm-aside { flex: none; padding: 26px 64px 18px 20px; }
+    .cm-handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(247, 241, 227, 0.35); }
+    .cm-eyebrow { font-size: 0.6875rem; }
+    .cm-title { margin-top: 8px; font-size: 1.85rem; }
+    .cm-text, .cm-for, .cm-sketch { display: none; }
+    .cm-reply { margin-top: 8px; font-size: 0.75rem; }
+    .cm-close { top: 18px; right: 14px; width: 40px; height: 40px; border-color: rgba(247, 241, 227, 0.25); background: rgba(247, 241, 227, 0.1); color: var(--cream); }
+    .cm-close:hover { background: rgba(247, 241, 227, 0.2); }
+    .cm-main { flex: 1; min-height: 0; }
+    .cm-form-title { display: none; }
+    .cm-scroll { padding: 18px 20px 0; }
+    .cm-scroll :global(.form-grid) { grid-template-columns: minmax(0, 1fr); }
+    .cm-scroll :global(.span-2) { grid-column: auto; }
+    .cm-scroll :global(.custom-submit) { margin-inline: -20px; padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .cm-scroll :global(.custom-submit .btn) { width: 100%; justify-content: center; }
+    .cm-done { padding: 32px 24px calc(32px + env(safe-area-inset-bottom, 0px)); }
+    @media (prefers-reduced-motion: no-preference) {
+      .cm[open] { animation: cm-up 0.45s var(--ease); }
+    }
+  }
+  @keyframes cm-up { from { transform: translateY(100%); } }
+</style>

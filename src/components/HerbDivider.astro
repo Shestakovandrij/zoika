@@ -1,0 +1,23 @@
+---
+// Роздільник з червоних трав, як на ілюстрації.
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+const sprig = 'M0 0C-1 -14 0 -30 4 -44M1 -12C-5 -16 -10 -18 -15 -26C-8 -26 -3 -20 1 -12zM2 -22C8 -26 12 -30 15 -38C8 -36 4 -30 2 -22zM2 -30C-3 -34 -7 -38 -9 -46C-3 -44 0 -38 2 -30zM3 -38C7 -42 10 -46 11 -52C6 -50 4 -46 3 -38z';
+---
+<div class:list={['herb-divider', cls]} aria-hidden="true">
+  <span class="herb-line"></span>
+  <svg viewBox="-60 -56 120 60" width="120" height="60">
+    <g fill="var(--terra)" stroke="var(--terra)" stroke-width="1.6" stroke-linecap="round">
+      <path d={sprig} transform="translate(-22 2) rotate(-14)" />
+      <path d={sprig} transform="translate(0 0) scale(1.15)" />
+      <path d={sprig} transform="translate(22 2) rotate(14) scale(-1 1)" />
+    </g>
+  </svg>
+  <span class="herb-line"></span>
+</div>
+<style>
+  .herb-divider { display: flex; align-items: center; gap: 18px; color: var(--terra); max-width: 520px; margin-inline: auto; }
+  .herb-line { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--line)); }
+  .herb-line:last-child { transform: scaleX(-1); }
+  svg { flex: none; width: 96px; height: auto; }
+</style>

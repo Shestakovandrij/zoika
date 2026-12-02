@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { useT, href, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+// Заглушка. Остаточний текст має погодити клієнт (за потреби з юристом).
+const uk = [
+  ['Хто обробляє дані', 'Персональні дані обробляє фермерське господарство «Тетяна 2011» (ТМ «Зойка»)'],
+  ['Які дані ми отримуємо', 'Ім’я, номер телефону, зручний месенджер, місто, служба й адреса доставки та коментар, які ви вказуєте у формі заявки чи індивідуального замовлення'],
+  ['Навіщо', 'Лише щоб зв’язатися з вами, підтвердити й виконати замовлення та організувати доставку. Ми не використовуємо ці дані для розсилок без вашої згоди'],
+  ['Як передаються дані', 'Заявка надходить менеджерові через захищений канал (Telegram). Дані передаються кур’єрській службі лише в обсязі, потрібному для доставки'],
+  ['Скільки зберігаємо', 'Стільки, скільки потрібно для виконання замовлення та вимог законодавства'],
+  ['Ваші права', 'Ви можете попросити показати, виправити або видалити ваші дані, написавши нам будь-яким способом зі сторінки «Контакти». Підстава обробки — ваша згода та Закон України «Про захист персональних даних»'],
+  ['Кошик на сайті', 'Вміст заявки зберігається лише у вашому браузері (localStorage) і нікуди не передається, доки ви не надішлете форму. Сайт не використовує рекламні cookies'],
+];
+const en = [
+  ['Who processes your data', 'Your personal data is processed by the Tetiana 2011 family farm (Zoika brand)'],
+  ['What data we receive', 'Your name, phone number, preferred messenger, city, delivery service and address, and comment that you enter in the order or custom order form'],
+  ['Why', 'Only to contact you, confirm and fulfil your order and arrange delivery. We do not use this data for mailings without your consent'],
+  ['How data is transferred', 'Your request reaches our manager via a secure channel (Telegram). Data is shared with the courier service only to the extent needed for delivery'],
+  ['How long we keep it', 'As long as necessary to fulfil the order and meet legal requirements'],
+  ['Your rights', 'You can ask us to show, correct or delete your data by contacting us in any way listed under Contacts. The legal basis is your consent and the Law of Ukraine “On Personal Data Protection”'],
+  ['Cart on the website', 'Your request list is stored only in your browser (localStorage) and is not sent anywhere until you submit the form. The website does not use advertising cookies'],
+];
+const items = lang === 'uk' ? uk : en;
+---
+<Base lang={lang} title={t.privacy.metaTitle} description={t.privacy.metaDescription} path="/privacy/">
+  <section class="section section--tight">
+    <div class="container prose">
+      <Breadcrumbs items={[{ label: t.nav.home, href: href(lang, '/') }, { label: t.privacy.title }]} />
+      <h1>{t.privacy.title}</h1>
+      <p class="draft">{lang === 'uk' ? 'Чернетка. Остаточний текст погоджує власник сайту' : 'Draft. The final text is to be approved by the website owner'}</p>
+      {items.map(([h, p]) => (
+        <>
+          <h2>{h}</h2>
+          <p>{p}</p>
+        </>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .prose { max-width: 760px; }
+  .prose h1 { margin-top: 20px; font-size: var(--step-3); }
+  .prose h2 { font-size: var(--step-1); margin-top: 1.6em; }
+  .prose p { color: var(--ink-soft); }
+  .draft { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--straw-soft); font-size: 0.875rem; font-weight: 600; }
+</style>

@@ -1,0 +1,28 @@
+---
+// Логотип: ілюстрація з ../logo.jpg (вирізана без білого фону, див. tools/make_brand.py) + назва.
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/goat-full.png';
+import { useT, href, type Lang } from '../i18n';
+interface Props { lang: Lang; height?: number; tone?: 'green' | 'light' }
+const { lang, height = 64, tone = 'green' } = Astro.props;
+const t = useT(lang);
+const width = Math.round((height * logo.width) / logo.height);
+---
+<a class:list={['logo', `logo--${tone}`]} href={href(lang, '/')} aria-label={`${t.brand.name} — ${t.nav.home}`}>
+  <Image src={logo} alt="" width={width} height={height} densities={[1, 2]} loading="eager" class="logo-mark" />
+  <span class="logo-text">
+    <span class="logo-name">{t.brand.name}</span>
+    <span class="logo-slogan">{t.brand.slogan}</span>
+  </span>
+</a>
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--green); }
+  .logo--light { color: var(--cream); }
+  .logo-mark { flex: none; }
+  .logo-text { display: grid; line-height: 1; }
+  .logo-name { font: 600 1.75rem/1 var(--font-head); letter-spacing: -0.01em; }
+  .logo-slogan { font-size: 0.75rem; font-weight: 400; letter-spacing: 0.05em; margin-top: 5px; color: var(--brown); }
+  .logo--light .logo-slogan { color: var(--straw-soft); }
+  @media (max-width: 560px) { .logo-mark { width: 54px; height: auto; } }
+  @media (max-width: 420px) { .logo-slogan { display: none; } }
+</style>

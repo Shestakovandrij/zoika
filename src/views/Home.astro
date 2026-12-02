@@ -1,0 +1,937 @@
+---
+import { Picture, Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Drawing from '../components/Drawing.astro';
+import CheeseArt from '../components/CheeseArt.astro';
+import CheeseCard from '../components/CheeseCard.astro';
+import PhotoSlot from '../components/PhotoSlot.astro';
+import Faq from '../components/Faq.astro';
+import CustomOrderForm from '../components/CustomOrderForm.astro';
+import landHills from '../assets/brand/landscape-hills.png';
+import aboutFarm from '../assets/brand/about-farm.png';
+import stepPasture from '../assets/farm/step-pasture.png';
+import stepMilking from '../assets/farm/step-milking.png';
+import stepMilk from '../assets/farm/step-milk.png';
+import stepCheesemaking from '../assets/farm/step-cheesemaking.png';
+import stepAging from '../assets/farm/step-aging.png';
+import stepPacking from '../assets/farm/step-packing.png';
+import heroClouds from '../data/hero-clouds.json';
+import badgeScene from '../assets/brand/badge-scene.png';
+import badgeHead from '../assets/brand/badge-head.png';
+import goat from '../assets/brand/goat-full.png';
+import crateHard from '../assets/brand/crate-hard.png';
+import crateSemiHard from '../assets/brand/crate-semi-hard.png';
+import crateSoft from '../assets/brand/crate-soft.png';
+import crateGift from '../assets/brand/crate-gift.png';
+import { CATEGORIES } from '../content.config';
+import { useT, href, asset, formatPrice, type Lang } from '../i18n';
+import { getCheeses } from '../lib/cheeses';
+import { SITE } from '../site.config.mjs';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const h = t.home;
+const cheeses = await getCheeses(lang);
+const popular = cheeses.filter((c) => c.featured).slice(0, 4);
+// «Асортимент»: лише категорії з брифу (питання 11: «Сир твердий витримки 3-36 місяців. подарункові набори,
+// мякі, напівтверді»). Підпис є тільки там, де його дав бриф. Категорія з сирами веде у відфільтрований каталог,
+// без сирів (м'які, набори) — до індивідуального замовлення.
+// Ілюстрації: одна й та сама дерев'яна коробка з різним вмістом (Higgsfield, GPT Image 2.6, референси —
+// коробка від клієнта + фото сирів категорії). PNG із прозорим тлом, однаковий кадр, тож коробки в картках одного розміру.
+const crateArt: Record<(typeof CATEGORIES)[number], ImageMetadata> = { hard: crateHard, 'semi-hard': crateSemiHard, soft: crateSoft, gift: crateGift };
+const assortment = CATEGORIES.map((id) => {
+  const list = cheeses.filter((x) => x.category === id);
+  const minPrice = list.length ? Math.min(...list.map((x) => x.price_uah)) : 0;
+  return {
+    key: id,
+    name: t.categories[id],
+    note: t.categoryNotes[id],
+    count: list.length,
+    from: minPrice ? h.catFrom(formatPrice(minPrice, lang)) : '',
+    url: list.length ? href(lang, `/catalog/?cat=${id}`) : href(lang, `/?kind=${id === 'gift' ? 'gift' : 'other'}#custom-order`),
+    img: crateArt[id],
+  };
+});
+
+// хмаринки hero окремими шарами (tools/split_clouds.py): положення у % від пейзажу, кожна падає й пружинить
+const cloudImgs = import.meta.glob<ImageMetadata>('../assets/brand/clouds/*.png', { eager: true, import: 'default' });
+
+const motifs = ['pasture', 'milking', 'milk', 'cheesemaking', 'aging', 'packing'] as const;
+const badgeParts = [...h.heroBadge.split('·').map((x) => x.trim()).filter(Boolean), lang === 'uk' ? 'ТМ «Зойка»' : 'Zoika'];
+// Ілюстрації кроків (решта кроків поки з місцем під фото від клієнта).
+const stepArt: Record<number, { src: ImageMetadata; alt: string }> = {
+  0: { src: stepPasture, alt: lang === 'uk' ? 'Біла коза на зеленому пасовищі біля ферми' : 'A white goat on a green pasture by the farm' },
+  1: { src: stepMilking, alt: lang === 'uk' ? 'Ручне доїння кози у відро на пасовищі' : 'Milking a goat by hand into a pail on the pasture' },
+  2: { src: stepMilk, alt: lang === 'uk' ? 'Пляшка й склянка свіжого козиного молока на траві біля ферми' : 'A bottle and a glass of fresh goat milk on the grass by the farm' },
+  3: { src: stepCheesemaking, alt: lang === 'uk' ? 'Мідний казан із молоком, головка сиру й нарізаний шматок на дошці' : 'A copper pot of milk, a wheel of cheese and a cut wedge on a board' },
+  4: { src: stepAging, alt: lang === 'uk' ? 'Сирні головки дозрівають на дерев’яних полицях у кам’яному погребі' : 'Cheese wheels ripening on wooden shelves in a stone cellar' },
+  5: { src: stepPacking, alt: lang === 'uk' ? 'Сир у крафтовій коробці й пергаменті з наліпкою «Козиний сир з власної ферми», позаду фургон доставки' : 'Cheese in a kraft box and parchment with a “Goat cheese from our own farm” label, a delivery van behind' },
+};
+// Гілочка червоних трав з ілюстрації, для фону секції «Від ферми до сиру».
+const sprig = 'M0 0C-2-30 0-70 8-116M2-22C-10-30-22-34-32-52C-16-52-6-40 2-22zM4-44C16-52 26-60 32-78C16-74 8-62 4-44zM4-62C-6-70-14-78-18-96C-6-92 0-80 4-62zM6-80C14-88 20-96 22-110C12-106 8-96 6-80z';
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: h.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+const webLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: t.brand.name,
+  url: new URL(href(lang, '/'), SITE.url).href,
+  inLanguage: t.htmlLang,
+};
+---
+<Base lang={lang} title={h.metaTitle} description={h.metaDescription} path="/" jsonLd={[webLd, faqLd]}>
+  <!-- 1. Hero -->
+  <section class="hero" data-hero>
+    <div class="container hero-sky">
+      <h1>
+        <span class="hero-line"><span>{h.heroTitleA}</span></span>
+        <span class="hero-line"><span class="hero-accent">{h.heroTitleB}</span></span>
+      </h1>
+      <div class="hero-actions">
+        <a class="hero-cta" href={href(lang, '/catalog/')}>
+          <span>{h.heroCta}</span>
+          <span class="hero-cta-dot" aria-hidden="true"><Icon name="arrow" size={20} /></span>
+        </a>
+        <a class="hero-link" href="#how">{h.heroCta2}</a>
+      </div>
+    </div>
+    <div class="hero-land">
+      <!-- Пейзаж розділено на шари (tools/split_landscape.py): хмари й пагорби лежать попереду тексту,
+           тож під час прокрутки заголовок і кнопки «заходять за хмари й гори». Хмаринки вирізані окремо (tools/split_clouds.py) -->
+      <div class="hero-layer hero-layer--clouds" aria-hidden="true">
+        <!-- кожна хмаринка окремо: зовнішній блок падає й пружинить, внутрішній потім тихо пливе -->
+        {heroClouds.map((c, i) => (
+          <div class="hero-cloud" style={`left:${c.left}%;top:${c.top}%;width:${c.width}%;--i:${i}`}>
+            <div class="hero-cloud-float">
+              <Picture src={cloudImgs[`../assets/brand/clouds/${c.file}`]} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 400, 640]} sizes={`${Math.round(c.width)}vw`} alt="" loading="eager" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <!-- data-crest: висота гребеня пагорбів у центрі як частка висоти шару (друкує tools/split_landscape.py) -->
+      <div class="hero-layer hero-layer--hills" data-crest="0.268" aria-hidden="true">
+        <Picture src={landHills} formats={['avif', 'webp']} fallbackFormat="webp" widths={[640, 960, 1280, 1752]} sizes="(min-width: 1920px) 1920px, 100vw" alt="" loading="eager" fetchpriority="high" class="hero-img" />
+      </div>
+      <!-- Печатка: козеня виглядає з круглого віконця (шари генерує tools/make_badge.py) -->
+      <div class="hero-badge" aria-hidden="true">
+        <svg class="hero-badge-ring" viewBox="0 0 200 200">
+          <defs><path id="hero-badge-path" d="M100 100m-83 0a83 83 0 1 1 166 0a83 83 0 1 1-166 0" /></defs>
+          <text><textPath href="#hero-badge-path" textLength="514" lengthAdjust="spacing">{badgeParts.map((part) => (<>{part}<tspan class="hero-badge-sep"> ✦ </tspan></>))}</textPath></text>
+        </svg>
+        <svg class="hero-badge-lines" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="97" /><circle cx="100" cy="100" r="94.5" class="thin" /><circle cx="100" cy="100" r="66" class="thin" />
+        </svg>
+        <div class="hero-badge-art">
+          <Image src={badgeScene} width={420} alt="" class="hero-badge-scene" />
+          <svg class="hero-badge-frame" viewBox="0 0 200 200"><circle cx="100" cy="100" r="59.1" /></svg>
+          <Image src={badgeHead} width={420} alt="" class="hero-badge-head" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Асортимент: чотири категорії з брифу. Над кожною та сама дерев'яна коробка з вмістом своєї категорії,
+       під нею на джутовій мотузці висить крафтова бирка (як ярлик на самій коробці): номер, назва, підпис,
+       перфорація, ціна «від» і кнопка. Уся картка — одне посилання: категорія з сирами веде в каталог («Дивитися»),
+       без сирів — до індивідуального замовлення («Замовити»). На телефоні картки гортаються вбік. -->
+  <section class="section section--tight cats" aria-labelledby="cats-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 id="cats-title">{h.catTitle}</h2>
+          <p class="lead">{h.catLead}</p>
+        </div>
+        <a class="link-arrow slider-link-top" href={href(lang, '/catalog/')}>{h.catAll}<Icon name="arrow" size={20} /></a>
+      </div>
+      <!-- лише на телефоні: підказка «гортайте вбік» — палець, що гойдається вліво-вправо -->
+      <div class="swipe-hint" aria-hidden="true" style={`--hint: url(${asset('/swipe-hint.png')})`}><span></span></div>
+      <ul class="crates" data-slider>
+        {assortment.map((c, i) => (
+          <li class="crate" data-cat={c.key} data-reveal style={`transition-delay: ${i * 90}ms`}>
+            <a class="crate-link" href={c.url}>
+              <span class="crate-media" aria-hidden="true">
+                <Picture src={c.img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[320, 480, 720]} sizes="(min-width: 1100px) 280px, (min-width: 640px) 45vw, 75vw" alt="" loading="lazy" />
+              </span>
+              <span class="tag">
+                <!-- джутова мотузка: основа, темні й світлі «витки» штрихами -->
+                <svg class="tag-twine" viewBox="0 0 16 40" aria-hidden="true" focusable="false">
+                  <path d="M8 0C6 10 10.5 19 8 29C7.2 32.5 8 36 8 40" />
+                  <path class="tw-dark" d="M8 0C6 10 10.5 19 8 29C7.2 32.5 8 36 8 40" />
+                  <path class="tw-light" d="M8 0C6 10 10.5 19 8 29C7.2 32.5 8 36 8 40" />
+                </svg>
+                <span class="tag-paper">
+                  <span class="tag-eyelet" aria-hidden="true"></span>
+                  <span class="tag-num" aria-hidden="true">№ {String(i + 1).padStart(2, '0')}</span>
+                  <h3 class="tag-name">{c.name}</h3>
+                  <span class="tag-note">{c.note || (c.count ? '' : h.catAsk)}</span>
+                  <span class="tag-perf" aria-hidden="true"></span>
+                  <span class="tag-foot">
+                    <span class="tag-price">
+                      <b>{c.count ? c.from : h.catAskCta}</b>
+                      {c.count > 0 && <small>{h.catCount(c.count)}</small>}
+                    </span>
+                    <span class="tag-cta">{c.count ? h.catLink : t.nav.order}<Icon name="arrow" size={16} /></span>
+                  </span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <!-- лише на телефоні: індикатор стрічки і перехід у каталог у кінці блоку -->
+      <div class="slider-foot">
+        <div class="slider-dots" data-slider-dots aria-hidden="true"></div>
+        <a class="btn btn--ghost btn--block" href={href(lang, '/catalog/')}>{h.catAll}<Icon name="arrow" size={20} /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Чому обирають нас -->
+  <section class="section why" aria-labelledby="why-title">
+    <div class="container why-grid">
+      <div class="why-intro">
+        <h2 id="why-title">{h.whyTitle}</h2>
+        <p class="lead">{h.whyLead}</p>
+        <Drawing name="farm" class="why-farm" />
+      </div>
+      <ol class="why-list">
+        {h.why.map((w, i) => (
+          <li data-reveal>
+            <span class="why-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{w.t}</h3>
+              <p>{w.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. Як оформити замовлення: бланк «Заявка» — кроки як рядки фірмового бланка.
+       Свідомо не таймлайн, щоб не повторювати блок вище. -->
+  <section class="section how" id="how" aria-labelledby="how-title">
+    <span id="delivery" class="anchor" aria-hidden="true"></span>
+    <div class="container how-grid">
+      <!-- Ліва колонка (на десктопі закріплена): суть, зелена картка умов, кнопка.
+           На телефоні порядок інший: заголовок → кроки → умови → кнопка (display: contents + order). -->
+      <div class="how-side">
+        <div class="how-intro">
+          <h2 id="how-title">{h.howTitle}</h2>
+          <p class="lead">{h.howLead}</p>
+        </div>
+        <dl class="how-facts">
+          {h.terms.map((x, i) => (
+            <div>
+              <span class="how-facts-ico" aria-hidden="true"><Icon name={(['truck', 'pin', 'wallet'] as const)[i]} size={20} /></span>
+              <dt>{x.n}</dt>
+              <dd>{x.d}</dd>
+            </div>
+          ))}
+        </dl>
+        <a class="btn btn--accent how-cta" href={href(lang, '/catalog/')}>{h.howCta}<Icon name="arrow" size={18} /></a>
+      </div>
+
+      <!-- Кроки в картці з подвійною тонкою рамкою (етикетка без паперової текстури), медальйон на верхньому краї.
+           Усередині «шлях»: номер у тонкому колі, кола з'єднані пунктиром. У першому кроці —
+           мініатюри сирів і перехід у каталог, у другому — кнопка, що одразу відкриває заявку (кошик) -->
+      <div class="steps" data-reveal>
+        <div class="steps-card">
+        <span class="steps-seal" aria-hidden="true"><Image src={goat} alt="" width={84} densities={[1, 2]} loading="lazy" /></span>
+        <ol class="steps-list">
+          {h.how.map((x, i) => (
+            <li class="step" style={`--i:${i}`}>
+              <span class="step-n" aria-hidden="true">{i + 1}</span>
+              <div class="step-text">
+                <h3>{x.t}</h3>
+                <p>{x.d}</p>
+                {i === 0 && (
+                  <a class="step-link" href={href(lang, '/catalog/')}>
+                    <span class="step-thumbs" aria-hidden="true">
+                      {popular.slice(0, 4).map((c) => (
+                        <span class="step-thumb"><Image src={c.images[0]} alt="" width={64} densities={[1, 2]} loading="lazy" /></span>
+                      ))}
+                    </span>
+                    <span class="step-link-text">{h.howPick} · {cheeses.length}<Icon name="arrow" size={16} /></span>
+                  </a>
+                )}
+                {i === 1 && (
+                  <button type="button" class="step-link step-link--btn" data-cart-open>
+                    <span class="step-link-text"><Icon name="basket" size={16} />{h.howOpenCart}<Icon name="arrow" size={16} /></span>
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p class="steps-foot">{t.brand.legal}</p>
+        </div>
+      </div>
+      <!-- паркан олівцем «промальовується» при появі; права частина ховається під карткою з кроками -->
+      <Drawing name="fence" class="how-fence" />
+    </div>
+  </section>
+
+  <!-- 5. Популярні сири -->
+  <section class="section popular" aria-labelledby="pop-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 id="pop-title">{h.popularTitle}</h2>
+          <p class="lead">{h.popularLead}</p>
+        </div>
+        <a class="link-arrow slider-link-top" href={href(lang, '/catalog/')}>{h.popularLink} · {cheeses.length}<Icon name="arrow" size={20} /></a>
+      </div>
+      <div class="swipe-hint" aria-hidden="true" style={`--hint: url(${asset('/swipe-hint.png')})`}><span></span></div>
+      <ul class="pop-grid" data-slider>
+        {popular.map((c, i) => (
+          <li data-reveal style={`transition-delay:${i * 70}ms`}><CheeseCard cheese={c} lang={lang} idSuffix="pop" /></li>
+        ))}
+      </ul>
+      <!-- лише на телефоні: індикатор стрічки і перехід у каталог під картками -->
+      <div class="slider-foot">
+        <div class="slider-dots" data-slider-dots aria-hidden="true"></div>
+        <a class="btn btn--ghost btn--block" href={href(lang, '/catalog/')}>{h.popularLink} · {cheeses.length}<Icon name="arrow" size={20} /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Про бренд / Виробництво: вступ -->
+  <section class="section brand" aria-labelledby="brand-title">
+    <div class="container">
+      <div class="brand-head">
+        <h2 id="brand-title">{h.aboutTitle}</h2>
+        <div class="brand-copy">
+          <p class="lead">{h.aboutText}</p>
+          <a class="btn btn--ghost" href={href(lang, '/about/')}>{h.aboutCta}<Icon name="arrow" size={20} /></a>
+        </div>
+      </div>
+      <Picture src={aboutFarm} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 800, 1200, 1600, 2172]} sizes="(min-width: 1920px) 1800px, 94vw" alt={h.aboutLandAlt} loading="lazy" class="brand-land" />
+      <ul class="brand-facts">
+        {h.aboutFacts.map((f) => (
+          <li><strong>{f.t}</strong><span>{f.d}</span></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7. Про бренд / Виробництво: «Від ферми до сиру»: таймлайн-«стежка», що наливається при прокрутці (scripts/main.ts → --p, is-on) -->
+  <section class="farm" id="farm" aria-labelledby="farm-title">
+    <svg class="farm-edge" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V30C160 8 330 0 520 10s340 34 520 30 270-26 400-22v42z" fill="currentColor" /></svg>
+    <div class="farm-body">
+      <svg class="farm-sprig farm-sprig--a" viewBox="-40 -120 80 124" aria-hidden="true"><path d={sprig} /></svg>
+      <svg class="farm-sprig farm-sprig--b" viewBox="-40 -120 80 124" aria-hidden="true"><path d={sprig} /></svg>
+      <div class="container">
+        <div class="farm-head" data-reveal>
+          <h2 id="farm-title">{h.farmTitle}</h2>
+          <p class="lead">{h.farmLead}</p>
+        </div>
+        <div class="farm-track" data-farm-track>
+          <div class="farm-spine" aria-hidden="true"><span class="farm-spine-fill"></span></div>
+          <ol class="farm-steps">
+            {h.farm.map((s, i) => (
+              <li class="farm-step" data-farm-step>
+                <span class="farm-ghost" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="farm-num" aria-hidden="true"><span>{i + 1}</span></span>
+                <div class="farm-media">
+                  {stepArt[i] ? (
+                    <div class="farm-photo farm-art">
+                      <Picture src={stepArt[i].src} formats={['avif', 'webp']} fallbackFormat="webp" widths={[360, 540, 760]} sizes="(min-width: 900px) 400px, 280px" alt={stepArt[i].alt} loading="lazy" />
+                    </div>
+                  ) : (
+                    <PhotoSlot motif={motifs[i]} caption={s.photo} shape="torn" mask={i % 2 === 0 ? 1 : 2} captionInside class="farm-photo farm-slot" />
+                  )}
+                </div>
+                <div class="farm-text">
+                  <h3>{s.t}</h3>
+                  <p>{s.d}</p>
+                  {s.fact && <p class="farm-fact">{s.fact}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div class="farm-end" data-farm-step>
+            <p class="farm-end-text">{h.farmEnd}</p>
+            <a class="btn btn--light" href={href(lang, '/catalog/')}>{h.heroCta}<Icon name="arrow" size={20} /></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <svg class="farm-edge farm-edge--bottom" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0v34c180 22 360 26 560 14s380-36 560-30 240 18 320 22V0z" fill="currentColor" /></svg>
+  </section>
+
+  <!-- 8. FAQ -->
+  <section class="section faq-section" id="faq" aria-labelledby="faq-title">
+    <div class="container faq-grid">
+      <div class="faq-intro">
+        <h2 id="faq-title">{h.faqTitle}</h2>
+        <p class="lead">{h.faqLead}</p>
+        <a class="btn btn--ghost faq-cta" href="#contacts">{h.faqCta}<Icon name="arrow" size={18} /></a>
+        <Drawing name="cheese" class="faq-farm" />
+      </div>
+      <Faq items={h.faq} />
+    </div>
+  </section>
+
+  <!-- 9. Індивідуальне замовлення: без поділу на зелену й білу половини. Ліворуч суть і «для кого» на тлі сторінки,
+       праворуч форма в картці з подвійною тонкою рамкою (як кроки в «Як оформити замовлення»). -->
+  <section class="section custom" id="custom-order" aria-labelledby="custom-title">
+    <div class="container custom-grid">
+      <div class="custom-side">
+        <h2 id="custom-title">{h.customTitle}</h2>
+        <p class="custom-text">{h.customText}</p>
+        <ul class="custom-for">
+          {([['package', t.form.kinds.wholesale], ['utensils', t.form.kinds.horeca], ['store', t.form.kinds.shop], ['gift', t.form.kinds.gift]] as const).map(([ic, label]) => (
+            <li><Icon name={ic} size={20} />{label}</li>
+          ))}
+        </ul>
+        <p class="custom-reply"><Icon name="clock" size={18} />{h.customFormNote}</p>
+      </div>
+      <div class="custom-sheet" data-reveal>
+        <p class="custom-form-title">{h.customFormTitle}</p>
+        <CustomOrderForm lang={lang} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* Hero «Панорама» без рамки: пейзаж на всю ширину, з рваними «фарбованими» краями.
+     Шари: заголовок і кнопки (z 2) → хмари (z 3) → пагорби (z 4).
+     Під час прокрутки scripts/main.ts пише в --hp прогрес 0…1, а в --edge відстань від верху тексту до гребеня пагорбів:
+     текст опускається, заходить за хмари й гори, і світлішає лише та його частина, що підходить до гребеня. */
+  .hero { --hp: 0; position: relative; overflow: clip; padding-top: clamp(16px, 3vh, 40px); }
+  .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 70% 38% at 50% 46%, rgba(241, 226, 180, 0.6), transparent 72%); }
+  .hero-sky {
+    --edge: 200vh; --band: 0px;
+    position: relative; z-index: 2; display: grid; justify-items: center; text-align: center;
+    /* маска обрізає все за межами блоку, тож знизу запас 48px під тінь кнопки (компенсовано від'ємним відступом) */
+    padding-bottom: 48px; margin-bottom: -48px;
+    transform: translate3d(0, calc(var(--hp) * 34vh), 0);
+    opacity: min(1, calc((1 - var(--hp)) * 2.5));
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(var(--edge) - var(--band)), transparent var(--edge));
+    mask-image: linear-gradient(180deg, #000 calc(var(--edge) - var(--band)), transparent var(--edge));
+    will-change: transform, opacity;
+  }
+  .hero h1 { margin: 0; font-family: var(--font-head); font-weight: 600; font-size: clamp(2.7rem, 1rem + 5.4vw, 7rem); line-height: 1; letter-spacing: -0.025em; color: var(--ink); }
+  .hero h1:lang(en) { font-size: clamp(2.4rem, 0.9rem + 4.6vw, 6rem); }
+  .hero-line { display: block; overflow: hidden; padding: 0 0.04em 0.1em; margin-bottom: -0.1em; }
+  .hero-line > span { display: block; }
+  .hero-accent { color: var(--terra-strong); }
+
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 28px; margin-top: clamp(24px, 3.6vh, 40px); }
+  .hero-cta { display: inline-flex; align-items: center; gap: 16px; min-height: 58px; padding: 6px 6px 6px 26px; border-radius: 999px; background: var(--green); color: var(--cream); font: 600 1rem/1.2 var(--font-body); white-space: nowrap; text-decoration: none; box-shadow: 0 14px 28px -14px rgba(47, 69, 34, 0.45), 0 2px 6px -2px rgba(47, 69, 34, 0.2); transition: background-color 0.3s var(--ease), transform 0.3s var(--ease); }
+  .hero-cta-dot { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--cream); color: var(--green); transition: transform 0.4s var(--ease), background-color 0.3s; }
+  .hero-cta:hover { background: var(--green-deep); color: var(--cream); }
+  .hero-cta:hover .hero-cta-dot { transform: rotate(-45deg); background: var(--straw); color: var(--ink); }
+  .hero-cta:active { transform: translateY(1px); }
+  .hero-link { position: relative; font-weight: 600; color: var(--ink); text-decoration: none; padding-block: 4px; }
+  .hero-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: currentColor; transform-origin: right; transition: transform 0.4s var(--ease); }
+  .hero-link:hover { color: var(--terra-strong); }
+  .hero-link:hover::after { transform: scaleX(0.35); }
+
+  /* Пейзаж: без z-index і трансформацій на обгортці, щоб шари ставали між собою й заголовком */
+  .hero-land { position: relative; width: min(100%, 1920px); margin: calc(-0.06 * min(100%, 1920px)) auto 0; pointer-events: none; }
+  .hero-land :global(picture), .hero-land :global(img) { display: block; width: 100%; height: auto; }
+  .hero-layer--clouds { position: absolute; inset: 0; z-index: 3; transform: translate3d(0, calc(var(--hp) * 6%), 0); }
+  .hero-cloud { position: absolute; }
+  .hero-cloud :global(picture), .hero-cloud :global(img) { display: block; width: 100%; height: auto; }
+  .hero-layer--hills { position: relative; z-index: 4; transform: translate3d(0, calc(var(--hp) * -3%), 0); }
+  /* Печатка. Шари: кремовий диск → текст по колу (обертається) → тонкі рамки → віконце з ілюстрацією
+     (clip-path: коло) → рамка віконця → голова козеняти без обрізання: ріжки й вуха виходять за рамку.
+     Текст по колу повільно обертається й проходить під ріжками.
+     Кадр .hero-badge-art ширший за печатку: --win = радіус віконця / сторона кадру (tools/make_badge.py). */
+  .hero-badge {
+    --win: 0.2955; --r: 0.30; /* --win друкує tools/make_badge.py; --r — радіус віконця як частка ширини печатки */
+    position: absolute; z-index: 5; right: 8%; top: 52%; width: clamp(104px, 8vw, 140px); aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffaf0, var(--cream) 60%, #efe5cc);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 22px 44px -20px rgba(47, 46, 20, 0.6), 0 4px 10px -4px rgba(47, 46, 20, 0.25);
+  }
+  .hero-badge-ring, .hero-badge-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-badge-ring text { font: 600 12.5px var(--font-head); letter-spacing: 0.1em; text-transform: uppercase; dominant-baseline: central; fill: var(--green-deep); }
+  .hero-badge-ring .hero-badge-sep { fill: var(--terra); font-size: 9px; }
+  .hero-badge-lines circle { fill: none; stroke: var(--straw); stroke-width: 1.3; }
+  .hero-badge-lines .thin { stroke-width: 0.6; opacity: 0.8; }
+  .hero-badge-art { position: absolute; left: 50%; top: 50%; width: calc(100% * var(--r) / var(--win)); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+  .hero-badge-art > :global(img), .hero-badge-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-badge-art :global(.hero-badge-scene) { clip-path: circle(calc(var(--win) * 100%) at 50% 50%); }
+  .hero-badge-frame circle { fill: none; stroke: var(--cream); stroke-width: 2.6; }
+  .hero-badge-art :global(.hero-badge-head) { filter: drop-shadow(0 2px 3px rgba(47, 36, 14, 0.3)); }
+
+  @media (max-width: 759px) {
+    .hero { padding-top: 20px; }
+    /* пейзаж нижчий, тож текст має пройти довший шлях до пагорбів */
+    .hero-sky { transform: translate3d(0, calc(var(--hp) * 56vh), 0); }
+    .hero-land { margin-top: -4vw; }
+    .hero-badge { right: 5%; top: 48%; width: 88px; }
+    .hero-badge-ring text { font-size: 14px; letter-spacing: 0.06em; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-line > span { animation: hero-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .hero-line + .hero-line > span { animation-delay: 0.12s; }
+    .hero-actions { animation: hero-fade 1s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .hero-layer--hills :global(img) { animation: hero-land 2.4s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 40%; }
+    /* хмаринки стоять на своїх місцях і злегка пружинять, як на м'якій пружині: підйом, «приземлення» з легким
+       сплющенням і маленький затухаючий відскок, потім пауза. Кожна у своєму темпі й зі своїм зсувом, тож рух не синхронний */
+    .hero-cloud { animation: cloud-in 1.2s calc(0.3s + var(--i) * 0.15s) ease-out both; }
+    .hero-cloud-float { transform-origin: 50% 85%; animation: cloud-spring calc(4.6s + var(--i) * 0.7s) ease-in-out calc(var(--i) * -1.3s) infinite; }
+    .hero-badge { animation: hero-pop 0.9s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .hero-badge-ring { animation: hero-spin 28s linear infinite; }
+  }
+  @keyframes hero-rise { from { transform: translateY(108%); } }
+  @keyframes hero-fade { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes hero-land { from { opacity: 0; transform: scale(1.06) translateY(2%); } }
+  @keyframes cloud-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes cloud-spring {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    30% { transform: translateY(-5%) scale(0.99, 1.015); }
+    50% { transform: translateY(0) scale(1.012, 0.985); }
+    60% { transform: translateY(-1.6%) scale(0.996, 1.005); }
+    70% { transform: translateY(0) scale(1.004, 0.996); }
+    78% { transform: translateY(-0.4%) scale(1, 1); }
+  }
+  @keyframes hero-spin { to { transform: rotate(360deg); } }
+  @keyframes hero-pop { from { opacity: 0; transform: scale(0.6) rotate(-30deg); } }
+
+  /* Асортимент: коробка + бирка на мотузці.
+     Бирка — щільний крафтовий картон: теплий градієнт, зерно паперу (--paper-texture), ледь темніші краї,
+     зрізані верхні кути, латунний люверс і джутова мотузка, що заходить у нього. Тінь іде за формою (drop-shadow
+     на обгортці, бо clip-path зрізає box-shadow). Бирки висять із легким нахилом, при наведенні вирівнюються з
+     пружним «гойданням», коробка піднімається. Ціна — найпомітніший рядок, дія — окрема кнопка-пігулка. */
+  .cats { padding-block: calc(var(--section) * 0.45); }
+  .cats .section-head { margin-bottom: clamp(16px, 2vw, 28px); }
+  .cats .section-head .lead { max-width: none; }
+  @media (min-width: 900px) { .cats .section-head .lead { white-space: nowrap; } }
+  .crates { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(16px, 2vw, 32px); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .crate { --tilt: -1.4deg; display: flex; }
+  .crate:nth-child(even) { --tilt: 1.1deg; }
+  .crate:nth-child(3) { --tilt: -0.8deg; }
+  .crate-link { display: flex; flex-direction: column; width: 100%; color: var(--ink); text-decoration: none; }
+  .crate-link:focus-visible { outline: none; }
+  .crate-link:focus-visible .tag-paper { outline: 3px solid var(--terra-strong); outline-offset: -6px; }
+
+  .crate-media { position: relative; display: grid; place-items: end center; aspect-ratio: 1 / 0.86; }
+  .crate-media::after {
+    content: ''; position: absolute; left: 10%; right: 10%; bottom: -3%; height: 9%; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(63, 45, 25, 0.24), rgba(63, 45, 25, 0.06) 60%, rgba(63, 45, 25, 0));
+    transition: transform 0.8s var(--ease), opacity 0.8s var(--ease);
+  }
+  .crate-media :global(picture) { position: relative; z-index: 1; display: block; width: 96%; }
+  .crate-media :global(img) { display: block; width: 100%; height: auto; transition: transform 0.8s var(--ease); }
+
+  /* бирка висить на мотузці: обертається навколо точки підвісу */
+  .tag {
+    position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; margin-top: -2px;
+    transform: rotate(var(--tilt)); transform-origin: 50% 0;
+    filter: drop-shadow(0 1px 1px rgba(63, 45, 25, 0.22)) drop-shadow(0 14px 16px rgba(63, 45, 25, 0.16));
+    transition: transform 1.1s cubic-bezier(0.25, 1.6, 0.45, 1);
+  }
+  .tag-twine { position: relative; z-index: 2; display: block; width: 16px; height: 40px; margin-bottom: -21px; overflow: visible; }
+  .tag-twine path { fill: none; stroke: #b08d5e; stroke-width: 2.6; stroke-linecap: round; }
+  .tag-twine .tw-dark { stroke: #6f5233; stroke-dasharray: 1.4 2.2; opacity: 0.6; }
+  .tag-twine .tw-light { stroke: #e6cfa2; stroke-width: 1; stroke-dasharray: 0.8 2.8; stroke-dashoffset: 1.8; opacity: 0.9; }
+
+  .tag-paper {
+    --cut: 18px;
+    position: relative; flex: 1; width: 90%; display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 34px clamp(14px, 1.4vw, 20px) 16px;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
+    background-color: #e9dbbb;
+    background-image:
+      var(--paper-texture),
+      radial-gradient(130% 80% at 50% 0%, rgba(255, 249, 232, 0.6), rgba(255, 249, 232, 0) 62%),
+      linear-gradient(180deg, #eee2c6 0%, #e3d1ab 100%);
+    box-shadow: inset 0 0 22px rgba(140, 100, 52, 0.2), inset 0 -1px 0 rgba(120, 85, 45, 0.25);
+  }
+  /* латунний люверс: світле кільце з тінню, усередині отвір */
+  .tag-eyelet {
+    position: absolute; top: 12px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 55%, #4a3824 0 28%, #2f2416 29% 36%, rgba(0, 0, 0, 0) 37%),
+      radial-gradient(circle at 34% 28%, #f6e2b0 0%, #caa25c 42%, #8c6630 78%, #6b4c22 100%);
+    box-shadow: 0 1px 1.5px rgba(50, 35, 15, 0.45), 0 0 0 4px rgba(150, 110, 60, 0.1);
+  }
+  .tag-num { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.24em; color: #7a5c36; }
+  .tag-name { margin: 8px 0 0; font: 600 clamp(1.8rem, 1.45rem + 0.8vw, 2.3rem)/1 var(--font-head); color: var(--ink); text-wrap: balance; transition: color 0.4s; }
+  .tag-note { min-height: 1.35em; margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; color: #5c4629; }
+  /* перфорація: ряд дрібних крапок, як лінія відриву на справжній бирці */
+  .tag-perf { align-self: stretch; height: 2px; margin: auto -2px 12px; padding-top: 14px; box-sizing: content-box; background: radial-gradient(circle, rgba(110, 75, 48, 0.5) 0.9px, rgba(0, 0, 0, 0) 1.3px) 0 100% / 6px 2px repeat-x; background-clip: content-box; }
+  .tag-foot { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+  .tag-price { display: grid; gap: 1px; }
+  .tag-price b { font: 600 0.9375rem/1.2 var(--font-body); color: var(--ink); white-space: nowrap; }
+  .tag-price small { font-size: 0.75rem; color: #6b5536; }
+  .tag-cta { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--green); color: var(--cream); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 4px 8px -4px rgba(31, 46, 22, 0.6); transition: background 0.3s; }
+  .tag-cta :global(svg) { transition: transform 0.4s var(--ease); }
+
+  @media (hover: hover) {
+    .crate-link:hover .tag { transform: rotate(0deg); }
+    .crate-link:hover .crate-media :global(img) { transform: translateY(-8px); }
+    .crate-link:hover .crate-media::after { transform: scale(0.86); opacity: 0.6; }
+    .crate-link:hover .tag-name { color: var(--green-deep); }
+    .crate-link:hover .tag-cta { background: var(--green-deep); }
+    .crate-link:hover .tag-cta :global(svg) { transform: translateX(3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tag, .crate-media :global(img), .crate-media::after, .tag-cta :global(svg) { transition: none; }
+  }
+
+  /* планшет: дві колонки */
+  @media (max-width: 1023px) { .crates { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; } }
+  /* телефон: стрічка, що гортається вбік, з видимим краєм наступної картки */
+  @media (max-width: 639px) {
+    .crates { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) -36px; padding: 4px var(--gutter) 64px; scroll-padding-inline: var(--gutter); }
+    .crates::-webkit-scrollbar { display: none; }
+    .crate { scroll-snap-align: start; }
+  }
+
+  /* Чому ми */
+  .why-grid { display: grid; gap: 40px; }
+  @media (min-width: 900px) { .why-grid { grid-template-columns: 0.8fr 1.2fr; gap: 72px; } .why-intro { position: sticky; top: calc(var(--header-h) + 32px); align-self: start; } }
+  .why-intro :global(.why-farm) { margin: 40px 0 0 -2%; width: min(104%, 600px); color: var(--brown); opacity: 0.55; }
+  .why-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .why-list li { display: grid; grid-template-columns: auto 1fr; gap: 20px; padding: 26px 0; border-top: 1.5px solid var(--line); }
+  .why-list li:last-child { border-bottom: 1.5px solid var(--line); }
+  .why-num { font: 600 2.4rem/1 var(--font-head); color: var(--straw); min-width: 2.2ch; }
+  .why-list h3 { margin-bottom: 6px; font-size: 1.3rem; }
+  .why-list p { margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+  /* телефон: малюнок ферми переходить у кінець блоку, після списку */
+  @media (max-width: 899px) {
+    .why-grid { gap: 0; }
+    .why-intro { display: contents; }
+    .why-intro .lead { margin-bottom: 32px; }
+    .why-intro :global(.why-farm) { order: 1; margin-top: 36px; }
+  }
+
+  /* Від ферми до сиру.
+     Стежка: тонкий пунктир + солом'яна лінія, що «наливається» при прокрутці (--p = 0…1 з scripts/main.ts).
+     Крок отримує .is-in (ілюстрація й текст з'являються), а коли лінія доходить до вузла — .is-on (вузол запалюється).
+     --d (−1…1) — положення кроку відносно центру екрана: ілюстрації й великі цифри злегка «пливуть». */
+  .farm { color: var(--green); position: relative; }
+  .farm-edge { display: block; width: 100%; height: 40px; margin-bottom: -1px; }
+  .farm-edge--bottom { margin: -1px 0 0; }
+  /* телефон: секція дуже висока, і світлі плями фону (40% висоти від точки 20%) торкалися верхнього й нижнього краю,
+     через що на стику з однотонною хвилею проступала горизонтальна лінія. Плями стиснуто, щоб згасали до країв. */
+  @media (max-width: 760px) {
+    .farm .farm-body { background-image: radial-gradient(ellipse 90% 12% at 50% 14%, rgba(247, 241, 227, 0.08), transparent 70%), radial-gradient(ellipse 90% 12% at 50% 86%, rgba(217, 180, 90, 0.1), transparent 70%), var(--paper-texture); }
+  }
+  .farm-body { position: relative; overflow: hidden; background-color: var(--green); background-image: radial-gradient(ellipse 60% 40% at 50% 20%, rgba(247, 241, 227, 0.08), transparent 70%), radial-gradient(ellipse 50% 30% at 50% 95%, rgba(217, 180, 90, 0.1), transparent 70%), var(--paper-texture); color: var(--cream); padding: clamp(40px, 6vw, 72px) 0 clamp(56px, 7vw, 96px); }
+  .farm-sprig { position: absolute; width: clamp(180px, 18vw, 300px); fill: var(--straw); opacity: 0.08; pointer-events: none; }
+  .farm-sprig--a { left: -40px; top: 32%; transform: rotate(18deg); }
+  .farm-sprig--b { right: -30px; top: 66%; transform: rotate(-16deg) scaleX(-1); }
+  .farm-head { position: relative; text-align: center; max-width: 640px; margin: 0 auto clamp(56px, 7vw, 96px); }
+  .farm-head h2 { color: var(--cream); font-weight: 600; }
+  .farm-head .lead { color: rgba(247, 241, 227, 0.8); margin-inline: auto; }
+
+  .farm-track { --p: 0; --x: 22px; position: relative; max-width: 1120px; margin: 0 auto; }
+  /* стежка лише між центрами вузлів 1 і 6 (межі рахує scripts/main.ts → --spine-top, --spine-h); без JS — на всю висоту */
+  .farm-spine { position: absolute; top: var(--spine-top, 0px); height: var(--spine-h, 100%); left: var(--x); width: 2px; margin-left: -1px; background: radial-gradient(circle, rgba(217, 180, 90, 0.45) 1.1px, transparent 1.5px) center top / 2px 9px repeat-y; }
+  .farm-spine-fill { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(217, 180, 90, 0.2), var(--straw) 12%); transform-origin: top; transform: scaleY(var(--p)); border-radius: 2px; }
+  .farm-spine-fill::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; background: var(--straw); box-shadow: 0 0 0 5px rgba(217, 180, 90, 0.18), 0 0 18px 4px rgba(217, 180, 90, 0.35); transform: scaleY(calc(1 / max(var(--p), 0.001))); transform-origin: bottom; }
+
+  .farm-steps { list-style: none; margin: 0; padding: 0; position: relative; display: grid; }
+  .farm-step { --d: 0; position: relative; display: grid; grid-template-columns: calc(var(--x) * 2) 1fr; column-gap: 22px; row-gap: 22px; padding-bottom: 56px; }
+  .farm-num { grid-column: 1; grid-row: 1; position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: var(--straw); font: 500 1.15rem/1 var(--font-head); box-shadow: inset 0 0 0 1px rgba(217, 180, 90, 0.55), 0 0 0 8px var(--green); transition: background-color 0.5s var(--ease), color 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+  .farm-num::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgba(217, 180, 90, 0.5); opacity: 0; transform: scale(0.7); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+  .farm-step.is-on .farm-num { background: var(--straw); color: var(--ink); box-shadow: inset 0 0 0 1px var(--straw), 0 0 0 8px var(--green); }
+  .farm-step.is-on .farm-num::after { opacity: 1; transform: scale(1); }
+
+  .farm-ghost { position: absolute; z-index: 0; top: -0.18em; right: 0; font: 500 clamp(6rem, 4rem + 8vw, 13rem)/1 var(--font-head); letter-spacing: -0.04em; color: rgba(247, 241, 227, 0.04); pointer-events: none; user-select: none; transform: translate3d(0, calc(var(--d) * 40px), 0); }
+  .farm-text { grid-column: 2; grid-row: 1; position: relative; z-index: 1; }
+  .farm-media { grid-column: 2; grid-row: 2; position: relative; z-index: 1; transform: translate3d(0, calc(var(--d) * -22px), 0); }
+  .farm-kicker { margin: 0 0 8px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--straw); }
+  .farm-kicker span { opacity: 0.5; }
+  .farm-text h3 { color: var(--cream); font-weight: 600; font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.25rem); margin-bottom: 12px; }
+  .farm-text p:not([class]) { margin: 0; color: rgba(247, 241, 227, 0.8); max-width: 38ch; font-size: 0.9375rem; }
+  .farm-fact { display: inline-flex; margin: 18px 0 0; padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(217, 180, 90, 0.6); color: var(--straw); font: 500 1.05rem/1.2 var(--font-head); }
+
+  /* Ілюстрації та місця під фото — одна серія: рвані «фарбовані» краї, м'яка тінь, без рамок */
+  .farm-media :global(.farm-photo) { width: min(100%, 400px); margin: 0; filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.26)); }
+  .farm-art :global(img) { display: block; width: 100%; height: auto; }
+  .farm-media :global(.farm-slot .photo-slot-frame) { background-color: var(--paper); }
+  .farm-media :global(.farm-slot svg) { width: 34%; opacity: 0.55; }
+
+  .farm-end { position: relative; display: grid; justify-items: start; gap: 18px; padding-left: calc(var(--x) * 2 + 22px); }
+  .farm-end-dot { position: absolute; left: var(--x); top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--green); box-shadow: inset 0 0 0 1px rgba(217, 180, 90, 0.6), 0 0 0 8px var(--green); transition: background-color 0.5s var(--ease); }
+  .farm-end.is-on .farm-end-dot { background: var(--straw); }
+  .farm-end-text { margin: 0; font: 500 clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem)/1.2 var(--font-head); color: var(--cream); }
+
+  /* Поява (лише з JS і без «зменшення руху»): ілюстрація підіймається з легким поворотом, текст — від стежки */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .farm-media :global(.farm-photo) { opacity: 0; transform: translateY(40px) scale(0.94) rotate(var(--tilt, -3deg)); transition: opacity 0.9s var(--ease), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+    :global(.js) .farm-text > * { opacity: 0; transform: translateX(var(--from, -18px)); transition: opacity 0.7s var(--ease), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+    :global(.js) .farm-text > :nth-child(2) { transition-delay: 0.08s; }
+    :global(.js) .farm-text > :nth-child(3) { transition-delay: 0.16s; }
+    :global(.js) .farm-text > :nth-child(4) { transition-delay: 0.24s; }
+    :global(.js) .farm-end > :not(.farm-end-dot) { opacity: 0; transform: translateY(16px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); }
+    :global(.js) .farm-end > a { transition-delay: 0.12s; }
+    :global(.js) .farm-step.is-in .farm-media :global(.farm-photo),
+    :global(.js) .farm-step.is-in .farm-text > *,
+    :global(.js) .farm-end.is-in > * { opacity: 1; transform: none; }
+  }
+
+  @media (min-width: 900px) {
+    .farm-track { --x: 50%; }
+    .farm-step { grid-template-columns: 1fr 140px 1fr; column-gap: 0; align-items: center; padding-bottom: 0; min-height: 380px; }
+    .farm-step + .farm-step { margin-top: -20px; }
+    .farm-num { grid-column: 2; justify-self: center; width: 60px; height: 60px; font-size: 1.5rem; }
+    .farm-media { grid-row: 1; }
+    .farm-step:nth-child(odd) .farm-media { grid-column: 1; justify-self: end; --tilt: -3deg; }
+    .farm-step:nth-child(odd) .farm-text { grid-column: 3; justify-self: start; --from: -24px; }
+    .farm-step:nth-child(odd) .farm-ghost { right: auto; left: calc(50% + 56px); }
+    .farm-step:nth-child(even) .farm-media { grid-column: 3; justify-self: start; --tilt: 3deg; }
+    .farm-step:nth-child(even) .farm-text { grid-column: 1; justify-self: end; text-align: right; --from: 24px; }
+    .farm-step:nth-child(even) .farm-text p:not([class]) { margin-left: auto; }
+    .farm-step:nth-child(even) .farm-ghost { right: calc(50% + 56px); }
+    .farm-ghost { top: 50%; margin-top: -1.02em; } /* цифра стоїть над заголовком кроку, а не під текстом */
+    .farm-text { max-width: 400px; }
+    .farm-end { justify-items: center; text-align: center; padding: 96px 0 0; }
+    .farm-end-dot { top: 0; width: 20px; height: 20px; margin-left: -10px; }
+  }
+  @media (max-width: 899px) {
+    .farm-sprig { display: none; }
+    .farm-media :global(.farm-photo) { width: min(100%, 300px); }
+    .farm-ghost { font-size: 6.5rem; top: -56px; }
+  }
+
+  /* Як замовити: ліворуч суть і зелена картка умов (закріплені на десктопі), праворуч аркуш ручного паперу з кроками */
+  .how { position: relative; overflow: clip; isolation: isolate; }
+  .anchor { position: absolute; top: 0; }
+  .how-grid { position: relative; display: grid; gap: 48px; align-items: start; }
+  /* паркан олівцем (без дерев, низький): ліва частина вільна під кнопкою, права ховається під карткою з кроками */
+  .how-grid :global(.how-fence) { position: absolute; z-index: 0; left: -2%; bottom: 0; width: min(82%, 1080px); color: var(--brown); opacity: 0.32; }
+  .steps { position: relative; z-index: 1; padding-top: 46px; }
+  @media (min-width: 1024px) {
+    .how-grid { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); gap: clamp(56px, 6vw, 96px); padding-bottom: clamp(110px, 11vw, 170px); }
+    .how-side { position: sticky; top: calc(var(--header-h) + 40px); padding-top: 46px; }
+    .steps { margin-bottom: clamp(-130px, -8vw, -80px); }
+  }
+
+  /* Картка: щільний теплий аркуш без текстури, подвійна тонка золотиста рамка всередині, глибока м'яка тінь */
+  /* спільна для кроків і форми індивідуального замовлення */
+  .steps-card, .custom-sheet {
+    position: relative; border-radius: 8px;
+    background: linear-gradient(180deg, #fdfaf3, #f8f1e2);
+    box-shadow: 0 1px 2px rgba(63, 52, 30, 0.06), 0 2px 0 rgba(255, 255, 255, 0.6) inset, 0 34px 70px -36px rgba(63, 52, 30, 0.42);
+  }
+  .steps-card { padding: 76px clamp(28px, 4.5vw, 60px) 34px; }
+  .steps-card::before, .steps-card::after, .custom-sheet::before, .custom-sheet::after { content: ''; position: absolute; pointer-events: none; border-radius: 4px; }
+  .steps-card::before, .custom-sheet::before { inset: 14px; border: 1px solid rgba(196, 150, 80, 0.55); }
+  .steps-card::after, .custom-sheet::after { inset: 19px; border: 1px solid rgba(196, 150, 80, 0.22); }
+  /* медальйон на верхньому краї: перекриває рамку, як печатка */
+  .steps-seal {
+    position: absolute; z-index: 1; top: -46px; left: 50%; width: 92px; aspect-ratio: 1; margin-left: -46px;
+    display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--cream);
+    box-shadow: 0 0 0 1px rgba(217, 180, 90, 0.9), 0 0 0 6px #fcf8ef, 0 0 0 7px rgba(217, 180, 90, 0.45), 0 14px 24px -14px rgba(63, 52, 30, 0.5);
+  }
+  .steps-seal :global(img) { width: 84px; height: auto; }
+  .steps-foot { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 30px 0 0; font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--brown); opacity: 0.75; }
+  .steps-foot::before, .steps-foot::after { content: ''; width: 28px; height: 1px; background: var(--straw); }
+
+  .how-intro h2 { margin-bottom: 16px; }
+  .how-intro .lead { margin: 0; max-width: 40ch; }
+
+  /* Умови: без фону — рядки з тонкими лініями; значок у тонкому теракотовому колі, значення Lora зеленим */
+  .how-facts { margin: 28px 0 28px; border-top: 1px solid rgba(110, 75, 48, 0.25); }
+  .how-facts > div { display: grid; grid-template-columns: 38px 6em 1fr; align-items: center; column-gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .how-facts-ico { display: grid; place-items: center; width: 38px; aspect-ratio: 1; border-radius: 50%; color: var(--terra-strong); box-shadow: inset 0 0 0 1px rgba(173, 71, 35, 0.35); }
+  .how-facts dt { font: 600 1.45rem/1 var(--font-head); letter-spacing: -0.02em; color: var(--green); white-space: nowrap; }
+  .how-facts dd { margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
+
+  /* Кроки: номер у тонкому теракотовому колі, кола з'єднані вертикальним пунктиром */
+  .steps-list { list-style: none; margin: 0; padding: 0; counter-reset: none; }
+  .step { position: relative; display: grid; grid-template-columns: 52px 1fr; column-gap: 24px; padding-bottom: 36px; }
+  .step:last-child { padding-bottom: 0; }
+  .step:not(:last-child)::before {
+    content: ''; position: absolute; left: 25.5px; top: 60px; bottom: 8px; width: 1px;
+    background: repeating-linear-gradient(180deg, rgba(196, 150, 80, 0.75) 0 4px, transparent 4px 9px);
+  }
+  .step-n {
+    display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 50%;
+    background: #fbf7ee; box-shadow: inset 0 0 0 1px rgba(173, 71, 35, 0.35), 0 10px 22px -14px rgba(63, 52, 30, 0.45);
+    font: 600 1.35rem/1 var(--font-head); color: var(--terra-strong); font-variant-numeric: lining-nums;
+  }
+  .step-text { padding-top: 10px; }
+  .step-text h3 { margin: 0 0 6px; font: 600 clamp(1.2rem, 1.05rem + 0.45vw, 1.4rem)/1.2 var(--font-head); color: var(--ink); }
+  .step-text p { margin: 0; max-width: 46ch; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-soft); }
+
+  /* дії в кроках: тихе посилання з підкресленням; у першому — рівний ряд мініатюр сирів */
+  .step-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding: 0; border: 0; background: none; color: var(--green); font: inherit; text-decoration: none; cursor: pointer; }
+  .step-link-text { display: inline-flex; align-items: center; gap: 8px; padding-bottom: 2px; border-bottom: 1px solid currentColor; font-size: 0.875rem; font-weight: 600; }
+  .step-link-text :global(svg:last-child) { transition: transform 0.3s var(--ease); }
+  .step-link:hover .step-link-text :global(svg:last-child) { transform: translateX(3px); }
+  .step-link:focus-visible { outline: 3px solid var(--terra-strong); outline-offset: 4px; border-radius: 4px; }
+  .step-thumbs { display: flex; }
+  /* мініатюри: однакові білі кола (оригінальне тло фото), сир цілком і в однаковому масштабі */
+  .step-thumb { display: grid; place-items: center; width: 50px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px #f6efe0, 0 0 0 4px rgba(110, 75, 48, 0.14); transition: transform 0.3s var(--ease); }
+  .step-thumb + .step-thumb { margin-left: -8px; }
+  .step-thumb :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.18); }
+  .step-link:hover .step-thumb { transform: translateY(-3px); }
+  .step-link:hover .step-thumb:nth-child(2) { transition-delay: 0.04s; }
+  .step-link:hover .step-thumb:nth-child(3) { transition-delay: 0.08s; }
+  .step-link:hover .step-thumb:nth-child(4) { transition-delay: 0.12s; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* кроки з'являються по черзі */
+    :global(.js) .step { opacity: 0; transform: translateY(12px); transition: opacity 0.7s var(--ease), transform 0.8s var(--ease); transition-delay: calc(0.15s + var(--i) * 0.12s); }
+    :global(.js) .steps:global(.is-in) .step { opacity: 1; transform: none; }
+    :global(.js) .steps-seal { opacity: 0; scale: 0.85; transition: opacity 0.6s var(--ease) 0.15s, scale 0.8s cubic-bezier(0.34, 1.4, 0.64, 1) 0.15s; }
+    :global(.js) .steps:global(.is-in) .steps-seal { opacity: 1; scale: 1; }
+  }
+
+  @media (max-width: 1023px) {
+    .how-grid { gap: 0; }
+    .how-side { display: contents; }
+    /* умови доставки й оплати одразу після підзаголовка, над бланком «Заявка» */
+    .how-intro { order: 1; margin-bottom: 24px; }
+    .how-facts { order: 2; margin: 0 0 44px; }
+    .steps { order: 3; }
+    .how-cta { order: 4; justify-self: start; margin-top: 32px; }
+    /* на планшеті й телефоні паркан — унизу секції, верхня частина заходить під кнопку й умови не перекриває */
+    .how-grid :global(.how-fence) { position: relative; order: 5; left: auto; bottom: auto; width: 112%; margin: 20px -6% -8px; }
+  }
+  @media (max-width: 639px) {
+      .steps { padding-top: 38px; }
+    .steps-card { padding: 62px 22px 26px; }
+    .steps-card::before { inset: 9px; }
+    .steps-card::after { inset: 13px; }
+    .steps-seal { top: -38px; width: 76px; margin-left: -38px; }
+    .steps-seal :global(img) { width: 70px; }
+    .steps-foot::before, .steps-foot::after { display: none; }
+    .step { grid-template-columns: 44px 1fr; column-gap: 16px; padding-bottom: 28px; }
+    .step:not(:last-child)::before { left: 21.5px; top: 52px; }
+    .step-n { width: 44px; font-size: 1.2rem; }
+    .step-text { padding-top: 7px; }
+    .step-thumb { width: 44px; }
+    .how-facts > div { grid-template-columns: 38px 1fr; column-gap: 14px; row-gap: 4px; padding: 16px 0; }
+    .how-facts-ico { width: 38px; grid-row: span 2; }
+    .how-facts dt { font-size: 1.45rem; }
+    .how-cta { justify-self: stretch; }
+  }
+
+  .popular { background: linear-gradient(180deg, transparent, rgba(223, 227, 198, 0.45) 30%, rgba(223, 227, 198, 0.45) 70%, transparent); }
+  .pop-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pop-grid > li { display: flex; }
+  .pop-grid > li > :global(*) { flex: 1; }
+  @media (max-width: 1099px) { .pop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Підказка над стрічкою «Асортименту» справа (як на cut2earn.webflow.io): палець плавно гойдається на ±8 px,
+     1,5 с у кожен бік. Іконка public/swipe-hint.png біла, тому вона маска, а колір задає фон. */
+  .swipe-hint { display: none; }
+  @media (max-width: 639px) {
+    .swipe-hint { display: flex; justify-content: flex-end; margin: -4px 8px 6px 0; }
+    .swipe-hint span {
+      width: 22px; height: 22px; background: var(--green);
+      -webkit-mask: var(--hint) center / contain no-repeat; mask: var(--hint) center / contain no-repeat;
+      animation: swipe-hint 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    }
+  }
+  @keyframes swipe-hint { from { transform: translateX(8px); } to { transform: translateX(-8px); } }
+
+  /* «Асортимент» і «Популярні сири» на телефоні: посилання «Весь каталог» з шапки блоку переходить у .slider-foot під стрічкою */
+  .slider-foot { display: none; }
+  /* Телефон: стрічка з прокруткою. Картка 86% ширини (видно край наступної, і «Додати до заявки» вміщується повністю),
+     знизу запас під тінь аркуша (від'ємний margin повертає відстань), під стрічкою індикатор і кнопка «Весь каталог». */
+  @media (max-width: 639px) {
+    .popular .section-head { margin-bottom: 20px; }
+    .slider-link-top { display: none; }
+    .pop-grid { display: flex; gap: 12px; margin: 0 calc(-1 * var(--gutter)) -30px; padding: 4px var(--gutter) 44px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+    .pop-grid::-webkit-scrollbar { display: none; }
+    .pop-grid > li { flex: 0 0 86%; scroll-snap-align: start; }
+    .slider-foot { display: grid; gap: 24px; justify-items: center; }
+  }
+  .slider-dots { display: flex; align-items: center; gap: 6px; height: 8px; }
+  .slider-dots:empty { display: none; }
+  .slider-dots :global(span) { width: 6px; height: 6px; border-radius: 999px; background: rgba(110, 75, 48, 0.25); transition: width 0.35s var(--ease), background 0.35s var(--ease); }
+  .slider-dots :global(span.is-on) { width: 24px; background: var(--green); }
+
+  /* Про бренд */
+  .brand-head { display: grid; gap: 8px 56px; }
+  @media (min-width: 860px) { .brand-head { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: end; } }
+  .brand-head h2 { font-size: var(--step-4); }
+  .brand-copy { text-align: right; }
+  .brand-copy .lead { max-width: 64ch; margin: 0 0 24px auto; }
+  .brand :global(.brand-land) { width: 100%; margin: 16px auto -2px; }
+  .brand-facts { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13em, 1fr)); padding: 4px clamp(12px, 4vw, 48px); border-radius: var(--radius-lg); background-color: var(--green); background-image: var(--paper-texture); color: var(--cream); }
+  .brand-facts li { padding: 20px 16px; border-left: 1px solid rgba(247, 241, 227, 0.22); }
+  .brand-facts li:first-child { border-left: 0; }
+  .brand-facts strong { display: block; font: 700 var(--step-2)/1 var(--font-head); color: var(--straw-soft); }
+  .brand-facts span { font-size: 0.875rem; opacity: 0.9; }
+  /* телефон: підзаголовок під заголовком на всю ширину, кнопка «Детальніше про нас» у кінці блоку,
+     більший відступ між пейзажем і зеленою карткою фактів */
+  @media (max-width: 859px) {
+    .brand .container { display: flex; flex-direction: column; }
+    .brand-head, .brand-copy { display: contents; }
+    .brand-copy .lead { max-width: none; margin: 8px 0 0; text-align: left; }
+    .brand :global(.brand-land) { margin: 28px auto 44px; }
+    .brand-copy .btn { order: 1; align-self: stretch; margin-top: 28px; }
+  }
+  @media (max-width: 600px) {
+    .brand-facts li { border-left: 0; border-top: 1px solid rgba(247, 241, 227, 0.22); }
+    .brand-facts li:first-child { border-top: 0; }
+  }
+
+  /* FAQ */
+  .faq-grid { display: grid; gap: 32px; }
+  @media (min-width: 900px) { .faq-grid { grid-template-columns: 0.75fr 1.25fr; gap: 72px; } }
+  .faq-intro .lead { margin: 16px 0 0; max-width: 36ch; }
+  .faq-cta { margin-top: 24px; }
+  @media (min-width: 900px) { .faq-intro { position: sticky; top: calc(var(--header-h) + 32px); align-self: start; } }
+  /* гравюра сиру — тихий фон, як ферма в «Чому обирають нас» */
+  .faq-grid :global(.faq-farm) { margin: 36px 0 0 -2%; width: min(100%, 360px); color: var(--brown); opacity: 0.3; }
+  /* телефон: кнопка «Поставити питання» в кінці блоку, після списку питань */
+  @media (max-width: 899px) {
+    .faq-grid { gap: 0; }
+    .faq-intro { display: contents; }
+    .faq-grid :global(.faq-farm) { margin: 20px 0 28px -2%; }
+    .faq-cta { order: 1; justify-self: stretch; margin-top: 32px; }
+  }
+
+  /* Індивідуальне замовлення: без поділу на зелену й білу половини. Ліворуч суть прямо на тлі сторінки,
+     праворуч форма на аркуші ручного паперу (як бланк «Заявка»), позаду ледь проступає поле олівцем */
+  .custom { position: relative; overflow: clip; isolation: isolate; }
+  .custom-grid { position: relative; display: grid; gap: 40px; align-items: start; }
+  @media (min-width: 1024px) {
+    /* форма широка й низька: чипи типу запиту стають в один рядок */
+    .custom-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 780px); gap: clamp(40px, 4vw, 80px); }
+    .custom-side { position: sticky; top: calc(var(--header-h) + 48px); max-width: 520px; }
+  }
+  .custom-side h2 { margin: 0 0 16px; text-wrap: balance; }
+  .custom-text { margin: 0; max-width: 42ch; font-size: var(--step-0); line-height: 1.6; color: var(--ink-soft); }
+  /* для кого — тихий список з тонкими лініями (сам вибір — кнопками у формі) */
+  .custom-for { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid rgba(110, 75, 48, 0.25); }
+  .custom-for li { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); font: 600 1.0625rem/1.3 var(--font-head); color: var(--ink); }
+  .custom-for li :global(svg) { flex: none; color: var(--terra-strong); }
+  .custom-reply { display: flex; align-items: center; gap: 10px; margin: 22px 0 0; font-size: 0.875rem; color: var(--ink-soft); }
+  .custom-reply :global(svg) { flex: none; color: var(--straw); }
+
+  /* аркуш із формою */
+  .custom-sheet { z-index: 1; padding: clamp(34px, 3vw, 42px) clamp(30px, 3vw, 42px) clamp(30px, 2.6vw, 36px); }
+  /* поля й кнопки над рамкою (рамка — псевдоелементи) */
+  .custom-sheet > :global(*) { position: relative; z-index: 1; }
+  /* заголовок форми з тонкою золотистою рискою під ним */
+  .custom-form-title { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(196, 150, 80, 0.35); font: 600 clamp(1.3rem, 1.15rem + 0.4vw, 1.55rem)/1.2 var(--font-head); color: var(--ink); }
+  /* щільніша форма: менші проміжки, нижчі поля й «таблетки», коротше поле повідомлення */
+  .custom-sheet :global(.form-grid) { gap: 12px; }
+  .custom-sheet :global(.field) { gap: 5px; }
+  .custom-sheet :global(.field label), .custom-sheet :global(.field .label) { font-size: 0.75rem; }
+  .custom-sheet :global(.field input), .custom-sheet :global(.field textarea) { min-height: 42px; padding: 9px 12px; border-radius: 10px; font-size: 0.9375rem; }
+  .custom-sheet :global(.field textarea#c-message) { min-height: 72px; }
+  .custom-sheet :global(.chips .chip span), .custom-sheet :global(.kinds .kind span) { min-height: 32px; padding: 5px 12px; font-size: 0.8125rem; }
+  .custom-sheet :global(.custom-submit) { margin-top: 4px; }
+  .custom-sheet :global(.custom-submit .form-note) { font-size: 0.75rem; }
+  .custom-sheet :global(.custom-done) { padding: 24px 0; font: 500 1.2rem/1.45 var(--font-head); color: var(--green); }
+  .custom-sheet :global(.custom-done p) { margin: 0; }
+  @media (max-width: 639px) {
+    .custom-sheet { padding: 34px 24px 28px; }
+    .custom-sheet::before { inset: 9px; }
+    .custom-sheet::after { inset: 13px; }
+    .custom-for { display: none; } /* на телефоні тип запиту вибирається кнопками у формі */
+  }
+</style>

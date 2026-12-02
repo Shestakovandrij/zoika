@@ -1,0 +1,39 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import goat from '../assets/brand/goat-full.png';
+import { useT, href } from '../i18n';
+import { uk } from '../i18n/uk';
+import { en } from '../i18n/en';
+import { SITE } from '../site.config.mjs';
+// Одна сторінка 404 для обох мов: основна українська, нижче англійська.
+const t = useT('uk');
+---
+<Base lang="uk" title={`404 — ${t.notFound.title}`} description={t.notFound.text} path="/" noindex>
+  <section class="section nf">
+    <div class="container nf-grid">
+      <Picture src={goat} formats={['avif', 'webp']} fallbackFormat="webp" widths={[300, 600]} sizes="300px" alt="" class="nf-goat" />
+      <div>
+        <p class="nf-code" aria-hidden="true">404</p>
+        <h1>{uk.notFound.title}</h1>
+        <p class="lead">{uk.notFound.text}</p>
+        <div class="nf-actions">
+          <a class="btn btn--accent" href={href('uk', '/')}>{uk.notFound.home}</a>
+          <a class="btn btn--ghost" href={href('uk', '/catalog/')}>{uk.notFound.catalog}</a>
+        </div>
+        {SITE.enableEn && (
+          <p class="nf-en" lang="en">{en.notFound.title}. <a href={href('en', '/')}>{en.notFound.home}</a> · <a href={href('en', '/catalog/')}>{en.notFound.catalog}</a></p>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf-grid { display: grid; gap: 32px; align-items: center; justify-items: center; text-align: center; }
+  @media (min-width: 800px) { .nf-grid { grid-template-columns: 300px 1fr; justify-items: start; text-align: left; } }
+  .nf :global(.nf-goat) { width: 260px; }
+  .nf-code { font: 700 5rem/1 var(--font-head); color: var(--straw); margin: 0; }
+  .nf-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; justify-content: inherit; }
+  @media (max-width: 799px) { .nf-actions { justify-content: center; } }
+  .nf-en { color: var(--ink-soft); font-size: 0.9375rem; }
+</style>

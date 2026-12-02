@@ -1,0 +1,132 @@
+---
+import { getImage } from 'astro:assets';
+import '../styles/fonts-head.css';
+import '@fontsource-variable/inter/wght.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Marquee from '../components/Marquee.astro';
+import Footer from '../components/Footer.astro';
+import CartDrawer from '../components/CartDrawer.astro';
+import BottomNav from '../components/BottomNav.astro';
+import CustomOrderModal from '../components/CustomOrderModal.astro';
+import { SITE } from '../site.config.mjs';
+import { useT, href, asset, type Lang } from '../i18n';
+import { getCheeses } from '../lib/cheeses';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Шлях без мовного префікса, напр. '/catalog/'. Для hreflang і перемикача мов. */
+  path: string;
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+const { lang, title, description, path, jsonLd = [], noindex = false } = Astro.props;
+const t = useT(lang);
+const abs = (p: string) => new URL(p, SITE.url).href;
+const canonical = abs(href(lang, path));
+const ogImage = abs(asset(`/og-${lang}.jpg`));
+
+// Мінімальні дані про сири для кошика (назва, ціна, вага, посилання, мініатюра 160 px).
+const cheeses = await getCheeses(lang);
+const thumbs = await Promise.all(cheeses.map((c) => (c.images[0] ? getImage({ src: c.images[0], width: 160, format: 'webp' }).then((r) => r.src) : '')));
+const products = Object.fromEntries(cheeses.map((c, i) => [c.slug, { t: c.title, p: c.price_uah, w: c.weight_g, u: c.url, i: thumbs[i] }]));
+const clientConfig = {
+  lang,
+  endpoint: SITE.orderEndpoint.startsWith('/') ? asset(SITE.orderEndpoint) : SITE.orderEndpoint,
+  freeFrom: SITE.freeShippingFrom,
+  s: {
+    uah: t.units.uah,
+    g: t.units.g,
+    kg: t.units.kg,
+    pcs: t.units.pcs,
+    remove: t.cart.remove,
+    freeLeft: t.cart.freeLeft('{sum}'),
+    freeDone: t.cart.freeDone,
+    error: t.cart.error,
+    added: t.card.added,
+    less: t.card.less,
+    more: t.card.more,
+    qty: t.card.qty,
+    customSuccess: t.form.customSuccess,
+    total: t.cart.total,
+  },
+};
+const orgLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': abs(asset('/#org')),
+  name: t.brand.name,
+  alternateName: lang === 'uk' ? 'ТМ «Зойка»' : 'Zoika',
+  url: abs(asset('/')),
+  logo: abs(asset('/icon-512.png')),
+  slogan: t.brand.slogan,
+};
+---
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || SITE.noindex) && <meta name="robots" content="noindex" />}
+    {SITE.enableEn && (
+      <>
+        <link rel="alternate" hreflang="uk" href={abs(href('uk', path))} />
+        <link rel="alternate" hreflang="en" href={abs(href('en', path))} />
+        <link rel="alternate" hreflang="x-default" href={abs(href('uk', path))} />
+      </>
+    )}
+    <meta name="theme-color" content="#3f5a2e" />
+    <link rel="icon" href={asset('/favicon.ico')} sizes="48x48" />
+    <link rel="icon" href={asset('/favicon.png')} type="image/png" />
+    <link rel="apple-touch-icon" href={asset('/apple-touch-icon.png')} />
+    <link rel="manifest" href={asset('/site.webmanifest')} />
+    <link rel="sitemap" href={asset('/sitemap-index.xml')} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.brand.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={t.ogLocale} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {[orgLd, ...jsonLd].map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <!-- біле тло фото сиру → прозоре (alpha = 10·A − 3.33·(R+G+B); прозоре довкола лишається прозорим): світліше ~0.9 яскравості зникає м'яко,
+           сам сир лишається непрозорим. Для фото, що виходять за межі аркуша, де multiply не діє. -->
+      <filter id="white-key" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -3.33 -3.33 -3.33 10 0" />
+      </filter>
+    </svg>
+    <a class="skip-link" href="#main">{t.nav.skip}</a>
+    <Marquee lang={lang} />
+    <Header lang={lang} path={path} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <BottomNav lang={lang} />
+    <CartDrawer lang={lang} />
+    <CustomOrderModal lang={lang} />
+    <script type="application/json" id="zoika-products" set:html={JSON.stringify(products)} />
+    <script type="application/json" id="zoika-config" set:html={JSON.stringify(clientConfig)} />
+    <script>
+      import '../scripts/main.ts';
+    </script>
+  </body>
+</html>
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  main { flex: 1; }
+</style>

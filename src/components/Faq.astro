@@ -1,0 +1,78 @@
+---
+import Icon from './Icon.astro';
+interface Props { items: { q: string; a: string }[]; name?: string }
+const { items, name = 'faq' } = Astro.props;
+---
+<div class="faq" data-faq>
+  {items.map((it, i) => (
+    <details class:list={['faq-item', { 'is-open': i === 0 }]} name={name} open={i === 0}>
+      <summary><span>{it.q}</span><Icon name="plus" class="faq-icon" /></summary>
+      <div class="faq-a"><p>{it.a}</p></div>
+    </details>
+  ))}
+</div>
+<script>
+  // Акордеон: відкрите питання одне, відкриття й закриття плавні.
+  // Без JS працює нативний <details name>: браузер сам закриває попереднє питання.
+  const DURATION = 340;
+  const EASING = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const running = new WeakMap<HTMLDetailsElement, Animation>();
+
+  function setOpen(d: HTMLDetailsElement, open: boolean) {
+    const panel = d.querySelector<HTMLElement>('.faq-a');
+    d.classList.toggle('is-open', open);
+    const prev = running.get(d);
+    // висота, з якої стартуємо: поточна (якщо анімацію перервали) або повна
+    const from = panel && d.open ? panel.getBoundingClientRect().height : 0;
+    prev?.cancel();
+    if (!panel || reduced()) {
+      d.open = open;
+      return;
+    }
+    d.open = true;
+    const full = panel.scrollHeight;
+    const to = open ? full : 0;
+    panel.style.overflow = 'hidden';
+    const anim = panel.animate(
+      [
+        { height: `${from}px`, opacity: from / (full || 1) },
+        { height: `${to}px`, opacity: open ? 1 : 0 },
+      ],
+      { duration: DURATION, easing: EASING },
+    );
+    running.set(d, anim);
+    anim.onfinish = () => {
+      running.delete(d);
+      panel.style.overflow = '';
+      if (!open) d.open = false;
+    };
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-faq]').forEach((faq) => {
+    const items = [...faq.querySelectorAll<HTMLDetailsElement>('details.faq-item')];
+    // name прибираємо: інакше браузер миттєво закриває сусідів і зриває їхню анімацію
+    items.forEach((d) => d.removeAttribute('name'));
+    items.forEach((d) => {
+      d.querySelector('summary')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const willOpen = !d.classList.contains('is-open');
+        if (willOpen) items.forEach((o) => o !== d && o.classList.contains('is-open') && setOpen(o, false));
+        setOpen(d, willOpen);
+      });
+    });
+  });
+</script>
+<style>
+  .faq { display: grid; border-top: 1.5px solid var(--line); }
+  .faq-item { border-bottom: 1.5px solid var(--line); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 4px; cursor: pointer; list-style: none; font: 600 var(--step-1)/1.3 var(--font-head); color: var(--green); transition: color 0.2s; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--terra-strong); }
+  .faq-item :global(.faq-icon) { flex: none; transition: transform 0.34s var(--ease); color: var(--terra-strong); }
+  .faq-item.is-open :global(.faq-icon) { transform: rotate(45deg); }
+  /* відступи на <p>, а не на панелі: панель анімується по висоті від 0 без стрибка в кінці */
+  .faq-a { color: var(--ink-soft); }
+  .faq-a p { margin: 0; padding: 0 48px 22px 4px; max-width: 70ch; }
+  @media (prefers-reduced-motion: reduce) { .faq-item :global(.faq-icon) { transition: none; } }
+</style>

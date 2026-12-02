@@ -1,0 +1,126 @@
+---
+import Base from '../layouts/Base.astro';
+import CheeseCard from '../components/CheeseCard.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import Drawing from '../components/Drawing.astro';
+import { CATEGORIES } from '../content.config';
+import { useT, href, type Lang } from '../i18n';
+import { getCheeses } from '../lib/cheeses';
+import { SITE } from '../site.config.mjs';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const k = t.catalog;
+const cheeses = await getCheeses(lang);
+// фільтри лише з того, що є в даних: категорії без сирів і витримка без значень не показуються
+const usedCats = CATEGORIES.filter((c) => cheeses.some((x) => x.category === c));
+const hasAging = cheeses.some((x) => x.category === 'hard' && x.aging_months);
+const abs = (p: string) => new URL(href(lang, p), SITE.url).href;
+const crumbsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.nav.home, item: abs('/') },
+    { '@type': 'ListItem', position: 2, name: k.title, item: abs('/catalog/') },
+  ],
+};
+---
+<Base lang={lang} title={k.metaTitle} description={k.metaDescription} path="/catalog/" jsonLd={[crumbsLd]}>
+  <section class="cat-hero">
+    <div class="container cat-hero-in">
+      <Drawing name="cheese" class="cat-hero-sketch" />
+      <Breadcrumbs items={[{ label: t.nav.home, href: href(lang, '/') }, { label: k.title }]} />
+      <h1>{k.title}</h1>
+      <p class="lead">{k.lead}</p>
+    </div>
+  </section>
+
+  <section class="section section--tight catalog" data-catalog aria-label={k.title}>
+    <div class="container">
+      <div class="filters">
+        <div class="filter-row" role="group" aria-label={k.filterLabel}>
+          <button type="button" class="chip-btn" data-cat-btn="" aria-pressed="true">{k.all}</button>
+          {usedCats.map((c) => (
+            <button type="button" class="chip-btn" data-cat-btn={c} aria-pressed="false">{t.categories[c]}</button>
+          ))}
+        </div>
+        {hasAging && (
+          <div class="filter-row filter-row--aging" role="group" aria-label={k.agingLabel} data-aging-filter>
+            <span class="filter-label">{k.agingLabel}:</span>
+            <button type="button" class="chip-btn chip-btn--sm" data-age="" aria-pressed="true">{k.agingAll}</button>
+            {k.agingRanges.map((r) => (
+              <button type="button" class="chip-btn chip-btn--sm" data-age={r.id} data-min={r.min} data-max={r.max} aria-pressed="false">{r.label}</button>
+            ))}
+          </div>
+        )}
+        <p class="found" aria-live="polite">{k.found} <strong data-found>{cheeses.length}</strong></p>
+      </div>
+
+      <ul class="card-grid">
+        {cheeses.map((c) => (
+          <li><CheeseCard cheese={c} lang={lang} headingLevel="h2" /></li>
+        ))}
+      </ul>
+      <div class="empty" data-empty hidden>
+        <p>{k.empty}</p>
+        <button type="button" class="btn btn--ghost" data-reset>{k.reset}</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="cta-band">
+        <div>
+          <h2>{k.ctaTitle}</h2>
+          <p>{k.ctaText}</p>
+        </div>
+        <a class="btn btn--accent" href={href(lang, '/#custom-order')}>{k.cta}<Icon name="arrow" size={20} /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .cat-hero { padding: clamp(24px, 4vw, 48px) 0 8px; }
+  .cat-hero-in { position: relative; isolation: isolate; }
+  /* «Ферма в лініях»: козеня ледь проступає праворуч від заголовка */
+  .cat-hero :global(.cat-hero-sketch) { position: absolute; z-index: -1; right: var(--gutter); top: 24px; width: clamp(260px, 32vw, 480px); color: var(--brown); opacity: 0.4; }
+  @media (max-width: 899px) { .cat-hero :global(.cat-hero-sketch) { top: 0; width: clamp(200px, 42vw, 300px); opacity: 0.28; } }
+  /* телефон: малюнок сиру менший, щоб не залазив під заголовок і текст */
+  @media (max-width: 760px) { .cat-hero :global(.cat-hero-sketch) { top: 46px; width: 130px; } }
+  .cat-hero h1 { margin: 20px 0 12px; }
+  .cat-hero .lead { max-width: 60ch; }
+  .filters { display: grid; gap: 14px; margin-bottom: 32px; }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter-row[hidden] { display: none; }
+  .filter-label { font-weight: 700; font-size: 0.9375rem; margin-right: 4px; color: var(--ink-soft); }
+  /* Без JS фільтр не працює, тож ховаємо його й показуємо всі сири. */
+  :global(html:not(.js)) .filter-row, :global(html:not(.js)) .found { display: none; }
+  .chip-btn { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid rgba(110, 75, 48, 0.3); background: var(--paper); color: var(--ink); font: 700 0.9375rem var(--font-body); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+  .chip-btn:hover { border-color: var(--green); color: var(--green); }
+  .chip-btn[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: var(--cream); }
+  .chip-btn--sm { min-height: 38px; padding: 6px 14px; font-size: 0.875rem; }
+  .chip-btn--sm[aria-pressed='true'] { background: var(--straw); border-color: var(--straw); color: var(--ink); }
+  .found { margin: 0; font-size: 0.9375rem; color: var(--ink-soft); }
+  /* 3 колонки на десктопі: картки більші, фото сиру краще видно; 9 сирів = рівні 3 ряди */
+  /* 4 в ряд, як «Популярні сири» на головній */
+  .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1099px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* телефон: дві картки в рядок (картка сама переходить у компактний вигляд, див. CheeseCard.astro) */
+  @media (max-width: 599px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; } .card-grid :global(.card) { padding: 8px 8px 12px; } }
+  .card-grid > li { display: flex; }
+  .card-grid > li[hidden] { display: none; }
+  .card-grid > li > :global(*) { flex: 1; }
+  .empty { text-align: center; padding: 48px 0; }
+  .cta-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding: clamp(28px, 5vw, 56px); border-radius: var(--radius-lg); background: var(--green); background-image: var(--paper-texture); color: var(--cream); }
+  .cta-band h2 { color: var(--cream); font-size: var(--step-2); margin-bottom: 8px; }
+  .cta-band p { margin: 0; max-width: 52ch; opacity: 0.88; }
+  /* телефон: більший заголовок, кнопка на всю ширину й в один рядок (шрифт трохи менший на найвужчих екранах) */
+  @media (max-width: 760px) {
+    .cta-band { padding: 30px 20px 22px; }
+    .cta-band h2 { font-size: 2.4rem; line-height: 1.05; margin-bottom: 12px; }
+    .cta-band .btn { width: 100%; justify-content: space-between; gap: 8px; padding-inline: 22px 18px; white-space: nowrap; font-size: clamp(0.8125rem, 3.9vw, 0.9375rem); }
+  }
+</style>

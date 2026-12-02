@@ -1,0 +1,22 @@
+{
+  "name": "zoika-site",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "cms": "decap-server"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/lora": "^5.3.0",
+    "@fontsource/amatic-sc": "^5.3.0",
+    "astro": "^7.4.10"
+  },
+  "devDependencies": {
+    "decap-server": "^3.11.6"
+  }
+}

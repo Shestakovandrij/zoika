@@ -1,0 +1,163 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Brush from '../components/Brush.astro';
+import Icon from '../components/Icon.astro';
+import Drawing from '../components/Drawing.astro';
+import goat from '../assets/brand/goat-full.png';
+import stepPasture from '../assets/farm/step-pasture.png';
+import stepMilking from '../assets/farm/step-milking.png';
+import stepMilk from '../assets/farm/step-milk.png';
+import stepCheesemaking from '../assets/farm/step-cheesemaking.png';
+import stepAging from '../assets/farm/step-aging.png';
+import stepPacking from '../assets/farm/step-packing.png';
+import { useT, href, type Lang } from '../i18n';
+import { SITE } from '../site.config.mjs';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const a = t.about;
+const chainArt = [stepPasture, stepMilking, stepMilk, stepCheesemaking, stepAging, stepPacking];
+const abs = (p: string) => new URL(href(lang, p), SITE.url).href;
+const crumbsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.nav.home, item: abs('/') },
+    { '@type': 'ListItem', position: 2, name: t.nav.about, item: abs('/about/') },
+  ],
+};
+const [first, ...restWords] = a.title.split(' ');
+---
+<Base lang={lang} title={a.metaTitle} description={a.metaDescription} path="/about/" jsonLd={[crumbsLd]}>
+  <section class="about-hero">
+    <div class="container">
+      <Breadcrumbs items={[{ label: t.nav.home, href: href(lang, '/') }, { label: t.nav.about }]} />
+      <div class="about-hero-grid">
+        <div>
+          <h1>{first} <Brush>{restWords.join(' ')}</Brush></h1>
+          <p class="lead">{a.lead}</p>
+        </div>
+        <Picture src={goat} formats={['avif', 'webp']} fallbackFormat="webp" widths={[360, 560, 800]} sizes="(min-width: 900px) 460px, 80vw" alt="" class="about-goat" loading="eager" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section story" aria-labelledby="story-title">
+    <div class="container story-grid">
+      <div>
+        <h2 id="story-title">{a.storyTitle}</h2>
+        {a.story.map((p) => <p class="story-p">{p}</p>)}
+        <Drawing name="panorama" class="story-sketch" />
+      </div>
+      <ul class="values">
+        {a.values.map((v) => (
+          <li data-reveal>
+            <h3>{v.t}</h3>
+            <p>{v.d}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section quality" aria-labelledby="quality-title">
+    <div class="container">
+      <div class="quality-head">
+        <h2 id="quality-title">{a.qualityTitle}</h2>
+        <p class="lead">{a.qualityLead}</p>
+      </div>
+      <!-- «В одних руках»: шість кроків від кози до упаковки, з'єднані пунктиром -->
+      <ol class="chain">
+        {a.chain.map((s, i) => (
+          <li data-reveal style={`transition-delay:${i * 70}ms`}>
+            <span class="chain-ring">
+              <Picture src={chainArt[i]} formats={['avif', 'webp']} fallbackFormat="webp" widths={[200, 320, 400]} sizes="(min-width: 900px) 170px, 26vw" alt="" loading="lazy" />
+            </span>
+            <b>{s.t}</b>
+            <small>{s.d}</small>
+          </li>
+        ))}
+      </ol>
+      <ul class="quality-band">
+        {a.quality.map((q) => <li><Icon name="check" size={20} />{q}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="about-cta">
+        <h2>{a.ctaTitle}</h2>
+        <p>{a.ctaText}</p>
+        <a class="btn btn--light" href={href(lang, '/catalog/')}>{a.cta}<Icon name="arrow" size={20} /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .about-hero { padding: clamp(24px, 4vw, 48px) 0 0; overflow: hidden; }
+  .about-hero-grid { display: grid; gap: 24px; align-items: center; margin-top: 24px; }
+  @media (min-width: 900px) { .about-hero-grid { grid-template-columns: 1.2fr 0.8fr; gap: 56px; } }
+  .about-hero .lead { max-width: 46ch; }
+  .about-hero :global(.about-goat) { width: 100%; max-width: 460px; margin-inline: auto; }
+  @media (max-width: 899px) { .about-hero-grid > :global(picture) { order: -1; max-width: 320px; margin-inline: auto; } }
+  .story-grid { display: grid; gap: 40px; }
+  /* десктоп: текст ліворуч закріплений і їде разом зі скролом, поки праворуч гортаються цінності */
+  @media (min-width: 900px) {
+    .story-grid { grid-template-columns: 1.1fr 0.9fr; gap: 80px; align-items: start; }
+    .story-grid > div:first-child { position: sticky; top: calc(var(--header-h) + 24px); }
+  }
+  .story-p { font-size: 1.125rem; max-width: 56ch; }
+  .story-p:first-of-type::first-letter { float: left; font: 700 3.6em/0.85 var(--font-head); color: var(--terra-strong); margin: 0.08em 0.1em 0 0; }
+  .values { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .values li { padding: 22px 24px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
+  .values h3 { margin-bottom: 4px; }
+  .values p { margin: 0; color: var(--ink-soft); }
+  .quality-head { display: grid; gap: 12px 64px; margin-bottom: clamp(32px, 5vw, 56px); }
+  @media (min-width: 900px) { .quality-head { grid-template-columns: 1fr 1fr; align-items: end; } .quality-head .lead { margin: 0 0 6px; justify-self: end; text-align: right; } }
+  /* ланцюжок: кружечки 78% ширини колонки, пунктир іде від краю одного до краю наступного */
+  .chain { --gap: 16px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px var(--gap); text-align: center; }
+  .chain li { display: flex; flex-direction: column; align-items: center; }
+  .chain-ring { position: relative; display: grid; place-items: center; width: 78%; aspect-ratio: 1; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 6px var(--cream), 0 0 0 7px var(--line); }
+  .chain-ring :global(picture) { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
+  .chain-ring :global(img) { width: 112%; max-width: none; margin-top: 6%; }
+  .chain li:not(:last-child) .chain-ring::after { content: ''; position: absolute; top: 50%; left: calc(100% + 10px); width: calc(28.2% + var(--gap) - 20px); border-top: 2px dashed rgba(110, 75, 48, 0.35); }
+  .chain b { margin-top: 14px; font: 700 var(--step-2)/1 var(--font-head); color: var(--green); }
+  .chain small { margin-top: 4px; font-size: 0.8125rem; color: var(--ink-soft); }
+  @media (max-width: 759px) {
+    .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .chain li .chain-ring::after { display: none; }
+  }
+  /* зелена смуга з перевагами, як смуга фактів у блоці «Про нас» на головній */
+  .quality-band { list-style: none; margin: clamp(32px, 5vw, 48px) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13em, 1fr)); padding: 4px clamp(12px, 3vw, 36px); border-radius: var(--radius-lg); background-color: var(--green); background-image: var(--paper-texture); color: var(--cream); }
+  .quality-band li { display: flex; gap: 10px; align-items: flex-start; padding: 20px 14px; border-left: 1px solid rgba(247, 241, 227, 0.22); font-weight: 600; }
+  .quality-band li:first-child { border-left: 0; }
+  .quality-band :global(svg) { flex: none; color: var(--straw); margin-top: 2px; }
+  /* кожна перевага в один рядок: від 1280 px усі чотири в ряд (колонки за довжиною тексту), 700–1279 px сітка 2×2 */
+  @media (min-width: 700px) {
+    .quality-band li { white-space: nowrap; }
+  }
+  @media (min-width: 700px) and (max-width: 1279px) {
+    .quality-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quality-band li:nth-child(odd) { border-left: 0; }
+    .quality-band li:nth-child(n + 3) { border-top: 1px solid rgba(247, 241, 227, 0.22); }
+  }
+  @media (min-width: 1280px) {
+    .quality-band { grid-template-columns: repeat(4, auto); justify-content: space-between; padding-inline: clamp(16px, 2.4vw, 40px); }
+    .quality-band li { padding-inline: clamp(10px, 1.3vw, 24px); font-size: 0.9688rem; }
+    .quality-band li:first-child { padding-left: 0; }
+    .quality-band li:last-child { padding-right: 0; }
+  }
+  @media (max-width: 699px) {
+    .quality-band li { border-left: 0; border-top: 1px solid rgba(247, 241, 227, 0.22); }
+    .quality-band li:first-child { border-top: 0; }
+  }
+  /* ескізи олівцем з анімацією промальовування (як на головній) */
+  .story :global(.story-sketch) { margin: 36px 0 0 -2%; width: min(104%, 620px); color: var(--brown); opacity: 0.5; }
+  .about-cta { text-align: center; padding: clamp(36px, 6vw, 72px) var(--gutter); border-radius: var(--radius-lg); background: var(--green); background-image: var(--paper-texture); color: var(--cream); }
+  .about-cta h2 { color: var(--cream); }
+  .about-cta p { max-width: 48ch; margin: 0 auto 24px; opacity: 0.88; }
+</style>

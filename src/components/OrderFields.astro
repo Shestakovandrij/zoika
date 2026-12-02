@@ -1,0 +1,35 @@
+---
+// Спільні поля контактів для заявки й індивідуального замовлення.
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; prefix: string }
+const { lang, prefix } = Astro.props;
+const t = useT(lang).form;
+const id = (n: string) => `${prefix}-${n}`;
+---
+<div class="field">
+  <label for={id('name')}>{t.name} <span class="req" aria-hidden="true">*</span></label>
+  <input id={id('name')} name="name" autocomplete="name" required minlength="2" maxlength="80" aria-describedby={id('name-err')} data-err={t.errors.name} />
+  <p class="error" id={id('name-err')} aria-live="polite"></p>
+</div>
+<div class="field">
+  <label for={id('phone')}>{t.phone} <span class="req" aria-hidden="true">*</span></label>
+  <input id={id('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder={t.phonePh} aria-describedby={id('phone-err')} data-err={t.errors.phone} />
+  <p class="error" id={id('phone-err')} aria-live="polite"></p>
+</div>
+<div class="field span-2">
+  <span class="label" id={id('mess-l')}>{t.messenger}</span>
+  <div class="chips" role="radiogroup" aria-labelledby={id('mess-l')}>
+    {Object.entries(t.messengers).map(([v, l], i) => (
+      <label class="chip"><input type="radio" name="messenger" value={v} checked={i === 0} /><span>{l}</span></label>
+    ))}
+  </div>
+</div>
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 639px) { .chip span { min-height: 36px; padding: 6px 12px; font-size: 0.8125rem; } }
+  .chip { position: relative; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .chip span { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(110, 75, 48, 0.26); background: #fffdf8; font-weight: 400; font-size: 0.875rem; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+  .chip input:checked + span { background: var(--green); border-color: var(--green); color: var(--cream); }
+  .chip input:focus-visible + span { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+</style>

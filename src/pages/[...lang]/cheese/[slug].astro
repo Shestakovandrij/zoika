@@ -1,0 +1,18 @@
+---
+import Product from '../../../views/Product.astro';
+import { langPaths, getLang, type Lang } from '../../../i18n';
+import { getCheeses } from '../../../lib/cheeses';
+
+export async function getStaticPaths() {
+  const out = [];
+  for (const { params } of langPaths()) {
+    const lang = getLang(params.lang);
+    for (const cheese of await getCheeses(lang as Lang)) {
+      out.push({ params: { lang: params.lang, slug: cheese.slug }, props: { cheese, lang } });
+    }
+  }
+  return out;
+}
+const { cheese, lang } = Astro.props;
+---
+<Product lang={lang} cheese={cheese} />

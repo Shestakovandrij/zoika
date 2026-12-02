@@ -1,0 +1,60 @@
+---
+import Icon from './Icon.astro';
+import contacts from '../data/contacts.json';
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; tone?: 'dark' | 'light' }
+const { lang, tone = 'dark' } = Astro.props;
+const t = useT(lang);
+const c = contacts as Record<string, string>;
+const digits = (s: string) => s.replace(/[^\d+]/g, '');
+const region = lang === 'en' ? c.region_en : c.region_uk;
+const hours = lang === 'en' ? c.hours_en : c.hours_uk;
+const messengers = [
+  c.telegram && { label: 'Telegram', href: `https://t.me/${c.telegram.replace(/^@/, '')}` },
+  c.viber && { label: 'Viber', href: `viber://chat?number=${encodeURIComponent(digits(c.viber))}` },
+  c.whatsapp && { label: 'WhatsApp', href: `https://wa.me/${digits(c.whatsapp).replace('+', '')}` },
+].filter(Boolean) as { label: string; href: string }[];
+const social = [
+  c.instagram && { label: 'Instagram', href: c.instagram },
+  c.facebook && { label: 'Facebook', href: c.facebook },
+].filter(Boolean) as { label: string; href: string }[];
+---
+<ul class:list={['contacts', `contacts--${tone}`]}>
+  {c.phone && (
+    <li><Icon name="phone" /><div><span class="k">{t.contacts.phone}</span><a href={`tel:${digits(c.phone)}`}>{c.phone}</a></div></li>
+  )}
+  {messengers.length > 0 && (
+    <li>
+      <Icon name="chat" />
+      <div>
+        <span class="k">{t.contacts.messengers}</span>
+        <span class="links">{messengers.map((m) => <a href={m.href} rel="noopener" target="_blank">{m.label}</a>)}</span>
+      </div>
+    </li>
+  )}
+  {social.length > 0 && (
+    <li>
+      <Icon name="instagram" />
+      <div>
+        <span class="k">{t.contacts.social}</span>
+        <span class="links">{social.map((m) => <a href={m.href} rel="noopener" target="_blank">{m.label}</a>)}</span>
+      </div>
+    </li>
+  )}
+  {c.email && (
+    <li><Icon name="mail" /><div><span class="k">{t.contacts.email}</span><a href={`mailto:${c.email}`}>{c.email}</a></div></li>
+  )}
+  {region && <li><Icon name="pin" /><div><span class="k">{t.contacts.region}</span>{region}</div></li>}
+  {hours && <li><Icon name="clock" /><div><span class="k">{t.contacts.hours}</span>{hours}</div></li>}
+</ul>
+<style>
+  .contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .contacts li { display: flex; gap: 14px; align-items: flex-start; }
+  .contacts li > :global(svg) { flex: none; margin-top: 2px; color: var(--straw); }
+  .contacts--light li > :global(svg) { color: var(--terra-strong); }
+  .contacts div { display: grid; gap: 2px; }
+  .k { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .contacts a { color: inherit; font-weight: 600; }
+  .contacts--dark a:hover { color: var(--straw); }
+</style>

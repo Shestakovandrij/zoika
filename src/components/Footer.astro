@@ -1,0 +1,147 @@
+---
+// Футер у два яруси:
+// 1) бренд із логотипом (як у хедері) і діями + колонки «Каталог», «Покупцям», «Контакти»;
+// 2) силует ферми як «горизонт», під нею темніша смуга з юридичною інформацією.
+import Contacts from './Contacts.astro';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import Drawing from './Drawing.astro';
+import { CATEGORIES } from '../content.config';
+import { useT, href, type Lang } from '../i18n';
+import { getCheeses } from '../lib/cheeses';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const f = t.footer;
+const year = new Date().getFullYear();
+// лише категорії, де є сири: порожній фільтр каталогу нічого не покаже
+const cheeses = await getCheeses(lang);
+const usedCats = CATEGORIES.filter((c) => cheeses.some((x) => x.category === c));
+const info = [
+  { href: href(lang, '/about/'), label: t.nav.about },
+  { href: href(lang, '/#how'), label: t.home.heroCta2 },
+  { href: href(lang, '/#delivery'), label: t.nav.delivery },
+  { href: href(lang, '/#faq'), label: t.home.faqTitle },
+];
+---
+<footer class="site-footer">
+  <svg class="footer-edge" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48V22c120-14 260-20 420-12s300 22 470 18 330-26 550-14v34z" fill="currentColor" /></svg>
+  <div class="ft">
+    <div class="container">
+
+      <div class="ft-grid">
+        <div class="ft-brand">
+          <!-- той самий логотип, що в хедері, у світлому варіанті для зеленого тла -->
+          <Logo lang={lang} tone="light" height={92} />
+          <p class="ft-about">{f.about}</p>
+          <div class="ft-actions">
+            <a class="btn btn--light btn--sm" href={href(lang, '/catalog/')}>{t.home.heroCta}<Icon name="arrow" size={18} /></a>
+            <a class="ft-outline" href={href(lang, '/#custom-order')}>{t.home.customEyebrow}</a>
+          </div>
+        </div>
+
+        <nav class="ft-col ft-cat" aria-labelledby="ft-cat">
+          <h2 class="ft-h" id="ft-cat">{t.nav.catalog}</h2>
+          <ul class="ft-list">
+            {usedCats.map((c) => (
+              <li><a href={href(lang, `/catalog/?cat=${c}`)}>{t.categories[c]}{t.categoryNotes[c] && <small>{t.categoryNotes[c]}</small>}</a></li>
+            ))}
+            <li><a href={href(lang, '/catalog/')}>{t.home.catAll}<small>{t.home.catCount(cheeses.length)}</small></a></li>
+          </ul>
+        </nav>
+
+        <nav class="ft-col ft-info" aria-labelledby="ft-info">
+          <h2 class="ft-h" id="ft-info">{f.info}</h2>
+          <ul class="ft-list ft-list--plain">
+            {info.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          </ul>
+        </nav>
+
+        <section id="contacts" class="ft-col ft-contacts" aria-labelledby="ft-contacts">
+          <h2 class="ft-h" id="ft-contacts">{t.nav.contacts}</h2>
+          <Contacts lang={lang} />
+        </section>
+      </div>
+    </div>
+
+    <div class="ft-horizon" aria-hidden="true">
+      <!-- пейзаж ферми тонким пером (tools/make_drawing.py → footer), промальовується, коли футер з'являється в кадрі;
+           колір солом'яний, як решта футера -->
+      <Drawing name="footer" class="ft-farm" />
+    </div>
+
+    <div class="ft-base">
+      <div class="container ft-bottom">
+        <p class="ft-legal">© {year} {t.brand.legal}. {f.rights}</p>
+        <a class="ft-privacy" href={href(lang, '/privacy/')}>{f.privacy}</a>
+        <a class="ft-top" href="#">{f.top}<Icon name="arrowUp" size={16} /></a>
+      </div>
+    </div>
+  </div>
+</footer>
+<style>
+  .site-footer { color: var(--green-deep); margin-top: auto; }
+  .footer-edge { display: block; width: 100%; height: 34px; margin-bottom: -1px; }
+  .ft { position: relative; overflow: hidden; background: var(--green-deep); color: rgba(247, 241, 227, 0.82); padding-top: clamp(36px, 4vw, 56px); font-size: 0.9375rem; }
+  .ft a:not(.btn) { color: inherit; text-decoration: none; }
+
+
+  /* 2. Бренд і колонки */
+  .ft-grid { display: grid; gap: 44px 24px; padding-top: 0; grid-template-columns: 1fr 1fr; grid-template-areas: 'brand brand' 'cat info' 'contacts contacts'; }
+  .ft-brand { grid-area: brand; }
+  .ft-cat { grid-area: cat; }
+  .ft-info { grid-area: info; }
+  .ft-contacts { grid-area: contacts; }
+  @media (min-width: 760px) { .ft-grid { gap: 48px 40px; grid-template-columns: 1.1fr 1fr; grid-template-areas: 'brand contacts' 'cat info'; } }
+  @media (min-width: 1100px) {
+    .ft-grid { grid-template-columns: 1.35fr 0.95fr 0.8fr 1.1fr; grid-template-areas: 'brand cat info contacts'; gap: 48px clamp(32px, 3.5vw, 64px); }
+  }
+
+  /* лого у футері більше, ніж у хедері */
+  .ft-brand :global(.logo) { gap: 14px; }
+  .ft-brand :global(.logo-name) { font-size: 2.6rem; }
+  .ft-brand :global(.logo-slogan) { font-size: 0.875rem; margin-top: 6px; }
+  @media (max-width: 560px) { .ft-brand :global(.logo-mark) { width: 76px; } .ft-brand :global(.logo-name) { font-size: 2.2rem; } .ft-brand :global(.logo-slogan) { display: block; } }
+  .ft-about { margin: 22px 0 0; max-width: 36ch; line-height: 1.6; }
+  .ft-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .ft-actions .btn :global(svg) { transition: transform 0.3s var(--ease); }
+  .ft-actions .btn:hover :global(svg) { transform: translateX(3px); }
+  .ft-outline { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(247, 241, 227, 0.35); color: var(--cream) !important; font-weight: 500; transition: border-color 0.25s, color 0.25s; }
+  .ft-outline:hover { border-color: var(--straw); color: var(--straw) !important; }
+
+  .ft-h { display: flex; align-items: center; gap: 10px; margin: 0 0 22px; font: 500 0.8125rem/1.2 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--straw); }
+  .ft-h::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .ft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .ft-list a { display: grid; gap: 3px; color: var(--cream) !important; font: 600 1.6rem/1.15 var(--font-head); transition: color 0.2s, transform 0.3s var(--ease); }
+  .ft-list a:hover { color: var(--straw) !important; transform: translateX(3px); }
+  .ft-list small { font: 400 0.9375rem/1.4 var(--font-body); color: rgba(247, 241, 227, 0.55); }
+
+  .ft-contacts :global(.contacts) { gap: 14px; }
+  .ft-contacts :global(.contacts li > svg) { width: 18px; height: 18px; }
+  .ft-contacts :global(.contacts .k) { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.12em; opacity: 0.6; }
+  .ft-contacts :global(.contacts a) { color: var(--cream); font-weight: 500; }
+  @media (min-width: 560px) and (max-width: 759px) { .ft-contacts :global(.contacts) { grid-template-columns: 1fr 1fr; gap: 14px 24px; } }
+
+  /* 3. Горизонт і нижня смуга */
+  .ft-horizon { margin-top: clamp(24px, 4vw, 48px); padding-inline: var(--gutter); }
+  .ft-horizon :global(.ft-farm) { width: min(100%, 1320px); margin: 0 auto; color: var(--straw); opacity: 0.6; }
+  .ft-base { position: relative; background: #263a1b; margin-top: -2px; }
+  .ft-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-block: 20px calc(24px + var(--tabbar-space)); font-size: 0.8125rem; color: rgba(247, 241, 227, 0.6); }
+  .ft-legal { margin: 0; margin-right: auto; }
+  .ft-privacy { border-bottom: 1px solid rgba(247, 241, 227, 0.25); transition: color 0.2s, border-color 0.2s; }
+  .ft-privacy:hover { color: var(--straw); border-color: var(--straw); }
+  .ft-top { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(247, 241, 227, 0.25); color: var(--cream) !important; transition: background 0.25s, border-color 0.25s, color 0.25s; }
+  .ft-top :global(svg) { transition: transform 0.3s var(--ease); }
+  .ft-top:hover { background: var(--straw); border-color: var(--straw); color: var(--ink) !important; }
+  .ft-top:hover :global(svg) { transform: translateY(-2px); }
+
+  @media (max-width: 639px) {
+    /* панорама ширша за екран і обрізається по краях, ферма в центрі лишається великою */
+    .ft-horizon { padding-inline: 0; }
+    .ft-horizon :global(.ft-farm) { width: 170%; max-width: none; margin-left: -35%; }
+    .ft-bottom { flex-direction: column; align-items: flex-start; }
+    .ft-legal { margin-right: 0; }
+    /* телефон: спершу «Політика конфіденційності», під нею © */
+    .ft-privacy { order: -1; }
+  }
+</style>

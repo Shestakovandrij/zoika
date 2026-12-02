@@ -1,0 +1,147 @@
+---
+// Картка сиру: рівний теплий аркуш (.paper-sheet, global.css), усередині «вітрина» —
+// фото клієнта як є, на його оригінальному білому тлі.
+// Над вітриною стрічка-прапорець зі статусом (виходить за лівий край, як ярлик на сирі).
+// Порядок читання: фото → категорія → назва й навпроти неї ціна за шматок → вага й ціна за кг → (опис, якщо є) →
+// «Додати до заявки» і праворуч від неї кількість, в один ряд.
+import { Picture } from 'astro:assets';
+import CheeseArt from './CheeseArt.astro';
+import Icon from './Icon.astro';
+import Qty from './Qty.astro';
+import { useT, formatPrice, formatWeight, type Lang } from '../i18n';
+import type { Cheese } from '../lib/cheeses';
+interface Props { cheese: Cheese; lang: Lang; headingLevel?: 'h2' | 'h3'; idSuffix?: string }
+const { cheese: c, lang, headingLevel = 'h3', idSuffix = 'card' } = Astro.props;
+const t = useT(lang);
+const H = headingLevel;
+const img = c.images[0];
+// ціна за кг допомагає порівняти шматки різної ваги (250 і 350 г)
+const perKg = c.category !== 'gift' && c.weight_g < 1000 ? Math.round((c.price_uah / c.weight_g) * 1000 / 10) * 10 : 0;
+const excerpt = c.excerpt?.trim();
+---
+<article class="card" data-cheese data-cat={c.category} data-aging={c.aging_months ?? ''}>
+  <span class="paper-sheet" aria-hidden="true"></span>
+  <a class="card-media" href={c.url} tabindex="-1" aria-hidden="true">
+    {img ? (
+      <Picture src={img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[360, 560, 760]} sizes="(min-width: 1100px) 300px, (min-width: 640px) 45vw, 80vw" alt="" loading="lazy" />
+    ) : (
+      <CheeseArt category={c.category} aging={c.aging_months} />
+    )}
+  </a>
+  <p class="card-flag" data-status={c.status}>{t.status[c.status]}</p>
+  <div class="card-body">
+    <p class="card-cat">{t.categories[c.category]}{c.aging_months ? ` · ${t.units.monthsShort(c.aging_months)}` : ''}</p>
+    <div class="card-head">
+      <H class="card-title"><a href={c.url}>{c.title}</a></H>
+      <p class="card-price">{formatPrice(c.price_uah, lang)}</p>
+    </div>
+    <p class="card-weight">{formatWeight(c.weight_g, lang)}{perKg ? <> · {formatPrice(perKg, lang)}/{t.units.kg}</> : null}</p>
+    {excerpt && <p class="card-excerpt">{excerpt}</p>}
+    <div class="card-buy" data-buy>
+      <button type="button" class="card-add" data-add={c.slug} data-added-label={t.card.added}>
+        <span data-add-label><span class="add-full">{t.card.add}</span><span class="add-short">{t.card.addShort}</span></span><Icon name="basket" size={18} />
+      </button>
+      <Qty lang={lang} id={`qty-${c.slug}-${idSuffix}`} />
+    </div>
+  </div>
+</article>
+<style>
+  .card { position: relative; isolation: isolate; display: flex; flex-direction: column; padding: 14px 14px 18px; transition: transform 0.5s var(--ease); }
+  @media (hover: hover) {
+    .card:hover { transform: translateY(-5px); }
+    .card:hover .paper-sheet { filter: drop-shadow(0 26px 36px rgba(63, 52, 30, 0.2)); }
+    .card:hover .card-media :global(img) { transform: scale(1.06) rotate(-2deg); }
+  }
+
+  /* вітрина: фото як є, на своєму оригінальному білому тлі (без тонування й multiply) */
+  .card-media { position: relative; display: block; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 6px; background: #fff; }
+  .card-media :global(picture) { position: absolute; inset: 0; display: block; }
+  .card-media :global(img) { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform 0.9s var(--ease); }
+  .card-media :global(.cheese-art) { height: 100%; aspect-ratio: auto; background: none; }
+
+  /* стрічка-прапорець: виходить за лівий край вітрини, під нею «загин» темнішого кольору */
+  .card-flag {
+    --flag: var(--sage); --flag-fg: #fff; --flag-fold: #5f6b3b;
+    position: absolute; top: 28px; left: 6px; z-index: 2; margin: 0; padding: 6px 12px 6px 10px;
+    border-radius: 0 3px 3px 0; background: var(--flag); color: var(--flag-fg);
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
+    box-shadow: 0 6px 12px -6px rgba(63, 52, 30, 0.45); pointer-events: none;
+  }
+  .card-flag::after { content: ''; position: absolute; left: 0; top: 100%; border-style: solid; border-width: 0 6px 6px 0; border-color: transparent var(--flag-fold) transparent transparent; }
+  .card-flag[data-status='in_stock'] { --flag: var(--green); --flag-fold: #22331a; }
+  .card-flag[data-status='made_to_order'] { --flag: var(--straw); --flag-fg: #3d2c14; --flag-fold: #9c7a2c; }
+
+  .card-body { display: flex; flex-direction: column; flex: 1; padding: 16px 6px 0; }
+  .card-cat { margin: 0 0 8px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); opacity: 0.85; }
+  /* назва ліворуч, ціна навпроти праворуч; довга назва переноситься, ціна лишається в рядку */
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .card-title { margin: 0; min-width: 0; font: 600 1.7rem/1.05 var(--font-head); letter-spacing: -0.01em; }
+  .card-title a { color: var(--ink); text-decoration: none; transition: color 0.2s; }
+  .card-title a:hover { color: var(--terra-strong); }
+  /* уся картка веде на сторінку сиру; лічильник і кнопка лишаються над посиланням */
+  .card-title a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .card-price { flex: none; margin: 0; font: 600 1.55rem/1 var(--font-head); color: var(--green-deep); white-space: nowrap; }
+  .card-weight { margin: 6px 0 0; font-size: 0.8125rem; color: var(--ink-soft); }
+  .card-excerpt { margin: 8px 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* дія і кількість в один ряд: кнопка займає місце, що лишилось, лічильник праворуч */
+  .card { container: card / inline-size; }
+  .card-buy { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 14px; }
+  .card-buy :global(.qty) { flex: none; position: relative; z-index: 2; height: 44px; border: 1px solid rgba(110, 75, 48, 0.25); border-radius: 999px; background: rgba(255, 252, 244, 0.7); }
+  .card-buy :global(.qty button) { width: 32px; height: 32px; }
+  .card-buy :global(.qty input) { width: 26px; font-weight: 600; }
+  /* вузька картка (4 в ряд, телефон): кнопка без іконки й з меншими полями, щоб підпис вмістився */
+  @container card (max-width: 330px) {
+    .card-add { padding-inline: 12px; font-size: 0.875rem; }
+    .card-add :global(svg) { display: none; }
+  }
+  .card-add {
+    flex: 1 1 auto; min-width: 0; position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 44px; padding: 10px 18px; white-space: nowrap; border: 0; border-radius: 999px;
+    background: var(--green); color: var(--cream); font: 600 0.9375rem/1 var(--font-body); cursor: pointer;
+    box-shadow: 0 8px 18px -10px rgba(47, 69, 34, 0.7);
+    transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+  .card-add:hover { background: var(--green-deep); }
+  .card-add:hover :global(svg) { transform: translateY(-1px) rotate(-8deg); }
+  .card-add :global(svg) { transition: transform 0.3s var(--ease); }
+  .card-add:active { transform: scale(0.98); }
+  .card-add:focus-visible { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+  .card-add.is-added { background: var(--terra-strong); }
+  /* Вузька картка (дві в рядок на телефоні, ≤ 240 px): ціна під назвою, без опису,
+     лічильник і «Додати» одне під одним на всю ширину, стрічка статусу дрібніша */
+  @container card (max-width: 240px) {
+    .card-media { border-radius: 5px; }
+    .card-flag { top: 16px; left: 2px; padding: 4px 7px 4px 6px; font-size: 0.5625rem; letter-spacing: 0.06em; }
+    .card-flag::after { border-width: 0 4px 4px 0; }
+    .card-body { padding: 12px 2px 0; }
+    .card-cat { margin-bottom: 4px; font-size: 0.5625rem; letter-spacing: 0.12em; }
+    .card-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .card-title { font-size: 1.35rem; line-height: 1; }
+    .card-price { font-size: 1.3rem; }
+    .card-weight { margin-top: 4px; font-size: 0.75rem; line-height: 1.35; }
+    .card-excerpt { display: none; }
+    /* один рядок: лічильник ліворуч, праворуч кругла кнопка з кошиком (підпис лишається для екранних читалок) */
+    .card-buy { gap: 6px; padding-top: 12px; }
+    .card-buy :global(.qty) { order: -1; flex: 1; min-width: 0; justify-content: space-between; height: 40px; padding: 0 3px; }
+    .card-buy :global(.qty button) { width: 30px; height: 30px; }
+    .card-buy :global(.qty input) { flex: 1; min-width: 0; width: auto; }
+    .card-buy .card-add { flex: none; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    .card-buy .card-add :global(svg) { display: block; }
+    .card-add [data-add-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .card-buy :global(.qty button) { flex: none; }
+    .card-buy :global(.qty input) { min-width: 1.4em; }
+  }
+  /* найвужчі телефони (320 px): дрібніші «−/+» і кошик, щоб цифра кількості лишалась видимою */
+  @container card (max-width: 135px) {
+    .card-buy { gap: 4px; }
+    .card-buy :global(.qty button) { width: 24px; height: 24px; }
+    .card-buy .card-add { width: 36px; height: 36px; min-height: 36px; }
+  }
+  /* телефон: на кнопці лише «Додати», без іконки */
+  .add-short { display: none; }
+  @media (max-width: 760px) {
+    .add-full, .card-add :global(svg) { display: none; }
+    .add-short { display: inline; }
+  }
+</style>

@@ -1,0 +1,14 @@
+{
+  "_note": "ЗАГЛУШКИ для показу макета (01.12.2026). Перед запуском замінити справжніми контактами клієнта: телефон, месенджери, пошта, соцмережі, регіон, графік.",
+  "phone": "+38 (067) 000-00-00",
+  "email": "hello@zoika.ua",
+  "telegram": "@zoika_syr",
+  "viber": "+380670000000",
+  "whatsapp": "+380670000000",
+  "instagram": "https://www.instagram.com/",
+  "facebook": "https://www.facebook.com/",
+  "region_uk": "Україна, доставка по всій країні",
+  "region_en": "Ukraine, nationwide delivery",
+  "hours_uk": "Пн–Сб, 9:00–18:00",
+  "hours_en": "Mon–Sat, 9:00–18:00"
+}
