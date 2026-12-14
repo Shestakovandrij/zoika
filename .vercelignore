@@ -1,0 +1,11 @@
+node_modules
+dist
+.astro
+.env
+zoika-config.php
+public/api/config.php
+.DS_Store
+.env.local
+# PHP-обробник лише для звичайного хостингу; на Vercel заявки приймає api/order.mjs
+public/api/order.php
+public/api/.htaccess

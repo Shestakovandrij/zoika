@@ -8,6 +8,7 @@ import Marquee from '../components/Marquee.astro';
 import Footer from '../components/Footer.astro';
 import CartDrawer from '../components/CartDrawer.astro';
 import BottomNav from '../components/BottomNav.astro';
+import Preloader from '../components/Preloader.astro';
 import CustomOrderModal from '../components/CustomOrderModal.astro';
 import { SITE } from '../site.config.mjs';
 import { useT, href, asset, type Lang } from '../i18n';
@@ -99,9 +100,28 @@ const orgLd = {
     <meta name="twitter:card" content="summary_large_image" />
 
     {[orgLd, ...jsonLd].map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <!-- Прелоудер (components/Preloader.astro): вирішуємо до першого кадру, тож без мерехтіння. Показуємо при новому
+         відкритті сайту й оновленні сторінки; при переході по сайту (referrer з того ж домену) і «назад/вперед» — ні.
+         Нічого не зберігаємо. Запобіжник: якщо scripts/preloader.ts не спрацює, за 7 с заставка зникає сама. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        try {
+          var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+          var type = nav ? nav.type : 'navigate';
+          var internal = false;
+          try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+          if (type === 'reload' || (type !== 'back_forward' && !internal)) {
+            d.classList.add('pl-on', 'pl-hold');
+            window.__plFailsafe = setTimeout(function () { d.classList.remove('pl-on', 'pl-hold', 'pl-reveal'); }, 7000);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <Preloader lang={lang} />
     <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <!-- біле тло фото сиру → прозоре (alpha = 10·A − 3.33·(R+G+B); прозоре довкола лишається прозорим): світліше ~0.9 яскравості зникає м'яко,
            сам сир лишається непрозорим. Для фото, що виходять за межі аркуша, де multiply не діє. -->
@@ -122,6 +142,7 @@ const orgLd = {
     <script type="application/json" id="zoika-products" set:html={JSON.stringify(products)} />
     <script type="application/json" id="zoika-config" set:html={JSON.stringify(clientConfig)} />
     <script>
+      import '../scripts/preloader.ts';
       import '../scripts/main.ts';
     </script>
   </body>

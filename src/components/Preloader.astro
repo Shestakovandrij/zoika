@@ -1,0 +1,121 @@
+---
+// Прелоудер «Пробудження ферми» (анімацію веде scripts/preloader.ts на GSAP).
+// Показується при кожному відкритті й оновленні сторінки, але не при переході по сайту: рішення ухвалює вбудований
+// скрипт у <head> (Base.astro) ще до першого кадру й додає <html> класи .pl-on (заставка) і .pl-hold (перший екран чекає).
+// Шари: кремове тло з тією самою паперовою фактурою, що й сайт → олівцевий пейзаж (Drawing «panorama», промальовується
+// пером) → у центрі козеня з логотипу (без змін, лише м'яке «дихання» й органічна маска появи), назва бренду, що
+// виводиться пером (контури шрифту Amatic SC, tools/make_preloader_wordmark.py), слоган і колосок-індикатор завантаження.
+import { Image } from 'astro:assets';
+import Drawing from './Drawing.astro';
+import goat from '../assets/brand/goat-full.png';
+import wordmarks from '../data/preloader-wordmark.json';
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const wm = wordmarks[lang];
+// колосок: зернята знизу догори, по черзі ліворуч і праворуч, і верхнє зерня; кожне з вусиком
+const rows = [80, 69, 58, 47, 36];
+const grains = rows.flatMap((y) => [
+  { cx: 15.2, cy: y, r: -26, ax: 11.5, ay: y - 6.5, bx: 6, by: y - 19 },
+  { cx: 24.8, cy: y - 5, r: 26, ax: 28.5, ay: y - 11.5, bx: 34, by: y - 24 },
+]);
+grains.push({ cx: 20, cy: 24, r: 0, ax: 20, ay: 16.5, bx: 20, by: 4 });
+---
+<div class="pl" aria-hidden="true" data-pl>
+  <div class="pl-bg"></div>
+  <div class="pl-land" data-pl-land>
+    <Drawing name="panorama" manual class="pl-sketch" />
+  </div>
+  <div class="pl-stage">
+    <div class="pl-brand">
+      <div class="pl-goat" data-pl-goat>
+        <div class="pl-goat-breath" data-pl-breath>
+          <Image src={goat} alt="" width={240} densities={[1, 2]} loading="eager" fetchpriority="high" decoding="sync" />
+        </div>
+      </div>
+      <svg class="pl-word" viewBox={wm.viewBox} data-pl-word>
+        {wm.letters.map((d) => <path d={d} pathLength="1" />)}
+      </svg>
+      <p class="pl-slogan" data-pl-slogan>{t.brand.slogan}</p>
+      <svg class="pl-wheat" viewBox="0 0 40 100" data-pl-wheat>
+        <defs>
+          <linearGradient id="pl-grain" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ecd089" /><stop offset="1" stop-color="#c79a40" />
+          </linearGradient>
+        </defs>
+        <path class="pl-stem" d="M20 99C19.2 82 20.8 62 20 30" pathLength="1" data-pl-stem />
+        {grains.map((g) => (
+          <g class="pl-grain" data-pl-grain>
+            <path class="pl-awn" d={`M${g.ax} ${g.ay}Q${(g.ax + g.bx) / 2 + (g.r ? g.r / 13 : 0)} ${(g.ay + g.by) / 2} ${g.bx} ${g.by}`} />
+            <ellipse cx={g.cx} cy={g.cy} rx="4.3" ry="7.6" transform={`rotate(${g.r} ${g.cx} ${g.cy})`} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  </div>
+</div>
+<style is:global>
+  /* Без класу .pl-on на <html> (перехід по сайту, вимкнений JS) прелоудера немає зовсім. */
+  .pl { display: none; }
+  html.pl-on .pl {
+    --k: 0.42; /* пейзаж промальовується в ~2,4 раза швидше, ніж на сайті */
+    --lw: min(1500px, 112vw); /* ширина пейзажу; висота = ширина × 344/1800 */
+    display: block; position: fixed; inset: 0; z-index: 300; overflow: hidden; pointer-events: none;
+  }
+  html.pl-on body { overflow: hidden; }
+  .pl-bg { position: absolute; inset: 0; background-color: var(--cream); background-image: var(--paper-texture); }
+  .pl-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 46% at 50% 40%, rgba(241, 226, 180, 0.55), transparent 72%); }
+
+  .pl-land { position: absolute; left: 50%; bottom: 3vh; width: var(--lw); margin-left: calc(var(--lw) / -2); color: var(--brown); opacity: 0.55; transform-origin: 0 0; will-change: transform, opacity; }
+  .pl-stage { position: absolute; inset: 0 0 calc(3vh + var(--lw) * 0.17) 0; display: grid; place-items: center; padding: 24px; }
+  .pl-brand { display: grid; justify-items: center; }
+
+  /* козеня проявляється крізь органічну пляму з м'яким краєм; --m — розмір маски (анімує GSAP) */
+  .pl-goat {
+    --m: 0%;
+    width: clamp(128px, 22vh, 240px); aspect-ratio: 1139 / 1023;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3Cpath filter='url(%23b)' d='M103 14c27 1 50 13 66 32s23 44 17 69-21 45-42 59-49 18-73 9-41-28-49-52-5-52 9-73 45-45 72-44z'/%3E%3C/svg%3E") center / var(--m) no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3Cpath filter='url(%23b)' d='M103 14c27 1 50 13 66 32s23 44 17 69-21 45-42 59-49 18-73 9-41-28-49-52-5-52 9-73 45-45 72-44z'/%3E%3C/svg%3E") center / var(--m) no-repeat;
+  }
+  .pl-goat-breath { transform-origin: 50% 96%; will-change: transform; }
+  .pl-goat img { display: block; width: 100%; height: auto; }
+
+  /* назва: спершу обведення «пером», потім заливка */
+  .pl-word { display: block; height: clamp(54px, 10vh, 100px); width: auto; margin-top: clamp(4px, 1vh, 10px); overflow: visible; }
+  .pl-word path { fill: var(--green); fill-opacity: 0; stroke: var(--green); stroke-width: 9; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .pl-slogan { margin: clamp(6px, 1.2vh, 12px) 0 0; font: 400 0.75rem/1 var(--font-body); letter-spacing: 0.22em; text-transform: uppercase; color: var(--brown); opacity: 0; }
+
+  /* колосок-індикатор: стебло малюється, зернята наливаються в міру завантаження */
+  .pl-wheat { display: block; width: 26px; height: 64px; margin-top: clamp(14px, 2.4vh, 22px); overflow: visible; transform-origin: 50% 100%; }
+  .pl-stem { fill: none; stroke: #a98653; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .pl-grain { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(0); }
+  .pl-grain ellipse { fill: url(#pl-grain); stroke: #9c7a2c; stroke-width: 0.6; }
+  .pl-awn { fill: none; stroke: #b8944f; stroke-width: 0.7; stroke-linecap: round; }
+
+  @media (max-width: 760px) {
+    html.pl-on .pl { --lw: 175vw; }
+    .pl-land { bottom: 7vh; }
+    .pl-stage { bottom: calc(7vh + var(--lw) * 0.17); }
+  }
+
+  /* Перший екран чекає на заставку: шапка прихована, вступні CSS-анімації першого екрана (Home.astro) на паузі
+     в початковому кадрі. Коли прелоудер прибирає .pl-hold, вони стартують: заголовок рядок за рядком, кнопки,
+     пейзаж, хмаринки, печатка, а з невеликою затримкою шапка й біжучий рядок (.pl-reveal). */
+  html.pl-hold .site-header, html.pl-hold .marquee { opacity: 0; transform: translateY(-14px); }
+  html.pl-reveal .site-header, html.pl-reveal .marquee { transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s; }
+  /* нижнє меню телефона (BottomNav.astro) теж чекає й випливає знизу трохи пізніше за шапку */
+  html.pl-hold .tabbar { opacity: 0 !important; transform: translateY(calc(100% + 24px)) !important; }
+  html.pl-reveal .tabbar { transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.75s, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.75s !important; }
+  html.pl-hold .hero-line > span, html.pl-hold .hero-actions, html.pl-hold .hero-layer--hills img,
+  html.pl-hold .hero-cloud, html.pl-hold .hero-cloud-float, html.pl-hold .hero-badge { animation-play-state: paused !important; }
+  html.pl-reveal .hero-layer--hills img { animation-delay: 0.15s !important; }
+  /* інші сторінки: вміст м'яко піднімається, коли тло заставки розчиняється */
+  html.pl-reveal:not(.pl-home) #main { animation: pl-main 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+  @keyframes pl-main { from { opacity: 0; transform: translateY(16px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.pl-hold .site-header, html.pl-hold .marquee { transform: none; }
+    html.pl-reveal:not(.pl-home) #main { animation: none; }
+  }
+</style>

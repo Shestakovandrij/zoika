@@ -9,13 +9,15 @@
 import { asset } from '../i18n';
 type Data = { w: number; h: number; end: number; strokes: { d: string; w: number; s: number; t: number }[] };
 const all = import.meta.glob<Data>('../data/drawing-*.json', { eager: true, import: 'default' });
-interface Props { name: 'farm' | 'panorama' | 'field' | 'goat' | 'fence' | 'cheese' | 'footer'; class?: string }
-const { name, class: cls } = Astro.props;
+// manual: без data-draw, тож scripts/main.ts не запускає малюнок сам (прелоудер додає .is-in власноруч).
+// Темп задає CSS-змінна --k (множник часу, 1 = як згенеровано; прелоудер ставить менше).
+interface Props { name: 'farm' | 'panorama' | 'field' | 'goat' | 'fence' | 'cheese' | 'footer'; class?: string; manual?: boolean }
+const { name, class: cls, manual = false } = Astro.props;
 const { w, h, end, strokes } = all[`../data/drawing-${name}.json`];
 // унікальні id масок: на сторінці може бути кілька малюнків
 const uid = `dr-${name}-${Math.random().toString(36).slice(2, 7)}`;
 ---
-<svg class:list={['farm-drawing', cls]} viewBox={`0 0 ${w} ${h}`} data-draw aria-hidden="true" focusable="false" style={`--end:${end}s`}>
+<svg class:list={['farm-drawing', cls]} viewBox={`0 0 ${w} ${h}`} data-draw={manual ? undefined : ''} aria-hidden="true" focusable="false" style={`--end:${end}s`}>
   <defs>
     <mask id={`${uid}-pen`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
       <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
@@ -43,11 +45,11 @@ const uid = `dr-${name}-${Math.random().toString(36).slice(2, 7)}`;
       stroke-dashoffset: 1.01;
       opacity: 0;
       transition:
-        stroke-dashoffset var(--t) cubic-bezier(0.3, 0.1, 0.7, 0.9) var(--d),
-        opacity 0s linear var(--d);
+        stroke-dashoffset calc(var(--t) * var(--k, 1)) cubic-bezier(0.3, 0.1, 0.7, 0.9) calc(var(--d) * var(--k, 1)),
+        opacity 0s linear calc(var(--d) * var(--k, 1));
     }
     /* дрібні цятки, яких перо не торкнулося, м'яко проявляються в самому кінці */
-    :global(.js) .farm-drawing .fd-all { opacity: 0; transition: opacity 0.5s ease var(--end); }
+    :global(.js) .farm-drawing .fd-all { opacity: 0; transition: opacity calc(0.5s * var(--k, 1)) ease calc(var(--end) * var(--k, 1)); }
     :global(.js) .farm-drawing:global(.is-in) path { stroke-dashoffset: 0; opacity: 1; }
     :global(.js) .farm-drawing:global(.is-in) .fd-all { opacity: 1; }
   }
