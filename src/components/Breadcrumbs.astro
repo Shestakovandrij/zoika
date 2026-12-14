@@ -10,7 +10,7 @@ const { items } = Astro.props;
   </ol>
 </nav>
 <style>
-  /* один рядок, 12 px; не вміщається — назва поточної сторінки (останній пункт) обрізається трьома крапками */
+  /* один рядок, 12 px; на комп'ютері, якщо не вміщається, назва поточної сторінки обрізається трьома крапками */
   .crumbs ol { display: flex; flex-wrap: nowrap; align-items: baseline; min-width: 0; list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); white-space: nowrap; }
   .crumbs li { flex: none; }
   .crumbs li:last-child { display: flex; flex: 0 1 auto; min-width: 0; }
@@ -19,4 +19,13 @@ const { items } = Astro.props;
   .crumbs a { color: var(--ink-soft); }
   .crumbs a:hover { color: var(--terra-strong); }
   .crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+  /* телефон: без обрізання, весь шлях в один рядок, що прокручується вбік (смуга прокрутки прихована) */
+  @media (max-width: 760px) {
+    /* смуга прокрутки до країв екрана (поверх відступу контейнера), щоб текст виїжджав з-за краю, а не обривався */
+    .crumbs { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .crumbs::-webkit-scrollbar { display: none; }
+    .crumbs ol { width: max-content; padding-block: 2px; }
+    .crumbs li:last-child { flex: none; }
+    .crumbs li:last-child > * { overflow: visible; text-overflow: clip; }
+  }
 </style>
