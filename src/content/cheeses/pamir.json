@@ -3,14 +3,42 @@
     "title": "Памір",
     "slug": "pamir",
     "category": "hard",
-    "weight_g": 250,
-    "price_uah": 300,
+    "weight_g": 300,
+    "variants": [
+      { "aging_from": 36, "price_kg": 1250 },
+      { "aging_from": 48, "price_kg": 1450 }
+    ],
     "status": "made_to_order",
-    "excerpt": "",
-    "description": "",
-    "composition": "Козине молоко",
-    "storage": "Зберігайте в холодильнику при +2…+6 °C, загорнутим у пергамент або воскований папір. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
-    "pairing": "",
+    "excerpt": "Витриманий сир із козиного молока з солодко-солоним смаком, що нагадує солону карамель",
+    "description": "Вишуканий фермерський сир із козиного молока з особливим солодко-солоним смаком, що нагадує солону карамель. Тривале дозрівання формує багатий смаковий букет, щільну однорідну текстуру та приємний, тривалий післясмак",
+    "composition": "Молоко козине незбиране, молоко козине знежирене, сіль кухонна харчова, агент твердіння хлорид кальцію, бактеріальна закваска (мезофільні та термофільні молочнокислі бактерії), молокозсідальний ферментний препарат мікробіального походження (хімозин)",
+    "storage": "За температури від 0 до +6 °C і відносної вологості повітря 80–85 %, не більше 90 діб. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
+    "pairing": "Чудово поєднується з інжиром, грушею, горіхами, медом та білим вином. Особливий вибір для поціновувачів витриманих сирів із незвичайним смаковим характером",
+    "specs": [
+      { "name": "Тип сиру", "value": "твердий, витриманий" },
+      { "name": "Молоко", "value": "козине, власного виробництва" },
+      { "name": "Витримка", "value": "36, 48 місяців" },
+      { "name": "Смак", "value": "солодко-солоний, з нотками солоної карамелі" },
+      { "name": "Текстура", "value": "щільна, однорідна, ніжна" },
+      { "name": "Особливість", "value": "без лактози" },
+      { "name": "Вага шматочка", "value": "300 г ± 10 г" }
+    ],
+    "nutrition": [
+      { "name": "Енергетична цінність", "value": "1435 кДж / 343 ккал" },
+      { "name": "Жири", "value": "не менше 27,0 г" },
+      { "name": "насичені", "value": "15,72 г", "sub": true },
+      { "name": "мононенасичені", "value": "9,4 г", "sub": true },
+      { "name": "поліненасичені", "value": "1,87 г", "sub": true },
+      { "name": "Білки", "value": "не менше 25,0 г" },
+      { "name": "Сіль", "value": "2,0 г" }
+    ],
+    "label": {
+      "name": "Сир козиний твердий «Памір»",
+      "standard": "ТУУ 10.5-37582989-003:2016",
+      "fat": "Масова частка жиру в сухій речовині 50,0 % ± 1,5 %",
+      "shelf_life": "Не більше 90 діб за температури від 0 до +6 °C і відносної вологості повітря від 80 до 85 %",
+      "note": "Дата виробництва (фасування) вказана на пакуванні. Номер партії (L) відповідає даті фасування. Маса нетто ℮ вказана на пакуванні"
+    },
     "images": [
       "../../assets/cheeses/pamir.jpg"
     ],
@@ -21,14 +49,38 @@
     "title": "Pamir",
     "slug": "pamir",
     "category": "hard",
-    "weight_g": 250,
-    "price_uah": 300,
+    "weight_g": 300,
     "status": "made_to_order",
-    "excerpt": "",
-    "description": "",
-    "composition": "Goat milk",
-    "storage": "Keep refrigerated at +2…+6 °C, wrapped in parchment or wax paper. Let it rest at room temperature for 30–40 minutes before serving",
-    "pairing": "",
+    "excerpt": "Aged goat milk cheese with a sweet and salty flavour reminiscent of salted caramel",
+    "description": "A refined farmhouse goat milk cheese with a distinctive sweet and salty flavour reminiscent of salted caramel. Long maturing gives it a rich bouquet of flavours, a dense, even texture and a pleasant, lingering finish",
+    "composition": "Whole goat milk, skimmed goat milk, food-grade table salt, firming agent calcium chloride, bacterial starter culture (mesophilic and thermophilic lactic acid bacteria), microbial milk-clotting enzyme (chymosin)",
+    "storage": "At 0 to +6 °C and 80–85 % relative humidity, for no more than 90 days. Let it rest at room temperature for 30–40 minutes before serving",
+    "pairing": "Pairs beautifully with figs, pear, nuts, honey and white wine. A special choice for lovers of aged cheeses with an unusual character",
+    "specs": [
+      { "name": "Type", "value": "hard, aged" },
+      { "name": "Milk", "value": "goat, from our own farm" },
+      { "name": "Ageing", "value": "36, 48 months" },
+      { "name": "Flavour", "value": "sweet and salty, with notes of salted caramel" },
+      { "name": "Texture", "value": "dense, even, delicate" },
+      { "name": "Special feature", "value": "lactose-free" },
+      { "name": "Piece weight", "value": "300 g ± 10 g" }
+    ],
+    "nutrition": [
+      { "name": "Energy", "value": "1435 kJ / 343 kcal" },
+      { "name": "Fat", "value": "at least 27.0 g" },
+      { "name": "saturates", "value": "15.72 g", "sub": true },
+      { "name": "monounsaturates", "value": "9.4 g", "sub": true },
+      { "name": "polyunsaturates", "value": "1.87 g", "sub": true },
+      { "name": "Protein", "value": "at least 25.0 g" },
+      { "name": "Salt", "value": "2.0 g" }
+    ],
+    "label": {
+      "name": "Hard goat cheese “Pamir”",
+      "standard": "TU U 10.5-37582989-003:2016",
+      "fat": "Fat in dry matter 50.0 % ± 1.5 %",
+      "shelf_life": "No more than 90 days at 0 to +6 °C and 80 to 85 % relative humidity",
+      "note": "Production (packing) date is shown on the package. Lot number (L) matches the packing date. Net weight ℮ is shown on the package"
+    },
     "images": [
       "../../assets/cheeses/pamir.jpg"
     ],
