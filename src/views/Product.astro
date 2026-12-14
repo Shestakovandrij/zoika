@@ -166,7 +166,7 @@ const crumbsLd = {
               <button type="button" class="btn" data-add={hasVariants ? first.id : c.slug} data-added-label={t.card.added}><span data-add-label>{t.card.add}</span><Icon name="basket" size={20} /></button>
             </div>
             <button type="button" class="btn btn--accent btn--block" data-order-now={hasVariants ? first.id : c.slug}>{p.orderNow}<Icon name="arrow" size={20} /></button>
-            <p class="buy-note"><Icon name="truck" size={20} />{p.deliveryNote}</p>
+            <p class="buy-note"><Icon name="truck" size={20} /><span>{p.deliveryNote}</span></p>
           </div>
         </div>
 
@@ -343,6 +343,7 @@ const crumbsLd = {
   @media (max-width: 374px) { .buy-row { flex-direction: column; } .buy-row :global(.qty) { justify-content: space-between; } }
   .buy-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 0.875rem; color: var(--ink-soft); }
   .buy-note :global(svg) { flex: none; color: var(--terra-strong); }
+  .buy-note span { flex: 1; min-width: 0; text-wrap: wrap; }
 
   /* ---------- опис ---------- */
   .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 44px); margin-top: clamp(20px, 4vw, 56px); }
