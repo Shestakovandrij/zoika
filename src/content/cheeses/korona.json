@@ -2,15 +2,43 @@
   "uk": {
     "title": "Корона",
     "slug": "korona",
-    "category": "semi-hard",
-    "weight_g": 250,
-    "price_uah": 300,
+    "category": "hard",
+    "weight_g": 300,
+    "variants": [
+      { "aging_from": 25, "price_kg": 1100 },
+      { "aging_from": 36, "price_kg": 1250 },
+      { "aging_from": 48, "price_kg": 1450 }
+    ],
     "status": "made_to_order",
-    "excerpt": "",
-    "description": "",
-    "composition": "Козине молоко",
-    "storage": "Зберігайте в холодильнику при +2…+6 °C, загорнутим у пергамент або воскований папір. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
-    "pairing": "",
+    "excerpt": "Твердий сир із козиного молока з виразним пікантно-гострим смаком і тривалим післясмаком",
+    "description": "Вишуканий фермерський сир із козиного молока з виразним пікантно-гострим смаком та насиченим, тривалим післясмаком. Має щільну текстуру та яскравий смаковий характер, який особливо оцінять поціновувачі пікантних сирів",
+    "composition": "Молоко козине незбиране, молоко козине знежирене, сіль кухонна харчова, агент твердіння хлорид кальцію, бактеріальна закваска (мезофільні та термофільні молочнокислі бактерії), молокозсідальний ферментний препарат мікробіального походження (хімозин)",
+    "storage": "За температури від 0 до +6 °C і відносної вологості повітря 80–85 %, не більше 90 діб. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
+    "pairing": "Ідеально поєднується з хамоном, в’яленим м’ясом, витриманими винами, віскі та коньяком. Стане виразним акцентом сирної тарілки та чудовим доповненням до гастрономічної дегустації",
+    "specs": [
+      { "name": "Тип сиру", "value": "твердий" },
+      { "name": "Молоко", "value": "козине, власного виробництва" },
+      { "name": "Смак", "value": "насичений, пікантно-гострий" },
+      { "name": "Текстура", "value": "щільна, однорідна" },
+      { "name": "Післясмак", "value": "виразний, тривалий" },
+      { "name": "Вага шматочка", "value": "300 г ± 10 г" }
+    ],
+    "nutrition": [
+      { "name": "Енергетична цінність", "value": "1435 кДж / 343 ккал" },
+      { "name": "Жири", "value": "не менше 27,0 г" },
+      { "name": "насичені", "value": "15,72 г", "sub": true },
+      { "name": "мононенасичені", "value": "9,39 г", "sub": true },
+      { "name": "поліненасичені", "value": "1,86 г", "sub": true },
+      { "name": "Білки", "value": "не менше 25,0 г" },
+      { "name": "Сіль", "value": "2,0 г" }
+    ],
+    "label": {
+      "name": "Сир козиний твердий «Корона»",
+      "standard": "ТУУ 10.5-37582989-003:2016",
+      "fat": "Масова частка жиру в сухій речовині 50,0 % ± 1,5 %",
+      "shelf_life": "Не більше 90 діб за температури від 0 до +6 °C і відносної вологості повітря від 80 до 85 %",
+      "note": "Дата виробництва (фасування) вказана на пакуванні. Номер партії (L) відповідає даті фасування. Маса нетто ℮ вказана на пакуванні"
+    },
     "images": [
       "../../assets/cheeses/korona.jpg"
     ],
@@ -20,15 +48,38 @@
   "en": {
     "title": "Korona",
     "slug": "korona",
-    "category": "semi-hard",
-    "weight_g": 250,
-    "price_uah": 300,
+    "category": "hard",
+    "weight_g": 300,
     "status": "made_to_order",
-    "excerpt": "",
-    "description": "",
-    "composition": "Goat milk",
-    "storage": "Keep refrigerated at +2…+6 °C, wrapped in parchment or wax paper. Let it rest at room temperature for 30–40 minutes before serving",
-    "pairing": "",
+    "excerpt": "Hard goat milk cheese with a bold, piquant and sharp flavour and a long finish",
+    "description": "A refined farmhouse goat milk cheese with a bold, piquant and sharp flavour and a rich, lingering finish. Its dense texture and vivid character will especially appeal to lovers of piquant cheeses",
+    "composition": "Whole goat milk, skimmed goat milk, food-grade table salt, firming agent calcium chloride, bacterial starter culture (mesophilic and thermophilic lactic acid bacteria), microbial milk-clotting enzyme (chymosin)",
+    "storage": "At 0 to +6 °C and 80–85 % relative humidity, for no more than 90 days. Let it rest at room temperature for 30–40 minutes before serving",
+    "pairing": "A perfect match for jamón, cured meats, aged wines, whisky and cognac. A bold accent on a cheese board and a great addition to a tasting",
+    "specs": [
+      { "name": "Type", "value": "hard" },
+      { "name": "Milk", "value": "goat, from our own farm" },
+      { "name": "Flavour", "value": "rich, piquant and sharp" },
+      { "name": "Texture", "value": "dense, even" },
+      { "name": "Finish", "value": "distinct, long" },
+      { "name": "Piece weight", "value": "300 g ± 10 g" }
+    ],
+    "nutrition": [
+      { "name": "Energy", "value": "1435 kJ / 343 kcal" },
+      { "name": "Fat", "value": "at least 27.0 g" },
+      { "name": "saturates", "value": "15.72 g", "sub": true },
+      { "name": "monounsaturates", "value": "9.39 g", "sub": true },
+      { "name": "polyunsaturates", "value": "1.86 g", "sub": true },
+      { "name": "Protein", "value": "at least 25.0 g" },
+      { "name": "Salt", "value": "2.0 g" }
+    ],
+    "label": {
+      "name": "Hard goat cheese “Korona”",
+      "standard": "TU U 10.5-37582989-003:2016",
+      "fat": "Fat in dry matter 50.0 % ± 1.5 %",
+      "shelf_life": "No more than 90 days at 0 to +6 °C and 80 to 85 % relative humidity",
+      "note": "Production (packing) date is shown on the package. Lot number (L) matches the packing date. Net weight ℮ is shown on the package"
+    },
     "images": [
       "../../assets/cheeses/korona.jpg"
     ],
