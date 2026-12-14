@@ -466,11 +466,19 @@ const webLd = {
   .hero-badge-art :global(.hero-badge-head) { filter: drop-shadow(0 2px 3px rgba(47, 36, 14, 0.3)); }
 
   @media (max-width: 759px) {
-    .hero { padding-top: 20px; }
+    /* Перший екран на всю висоту екрана мінус рядок новин і шапку: наступний блок не видно.
+       Текст по центру вільного місця, пейзаж унизу, збільшений (краї обрізано), щоб заповнити висоту. */
+    .hero {
+      display: flex; flex-direction: column; padding-top: 20px;
+      min-height: calc(100vh - var(--marquee-h) - var(--header-h) - 1px);
+      min-height: calc(100svh - var(--marquee-h) - var(--header-h) - 1px);
+    }
     /* пейзаж нижчий, тож текст має пройти довший шлях до пагорбів */
-    .hero-sky { transform: translate3d(0, calc(var(--hp) * 56vh), 0); }
-    .hero-land { margin-top: -4vw; }
-    .hero-badge { right: 5%; top: 48%; width: 88px; }
+    .hero-sky { flex: 1; align-content: center; transform: translate3d(0, calc(var(--hp) * 56vh), 0); }
+    /* ширина пейзажу росте з висотою екрана (140–200% ширини), по центру; краї обрізає overflow блоку */
+    .hero-land { --lw: clamp(140vw, calc(100svh - var(--marquee-h) - var(--header-h)), 200vw); flex: none; width: var(--lw); margin: -4vw 0 0 calc((100vw - var(--lw)) / 2); }
+    /* печатка за 5% від правого краю екрана, а не обрізаного пейзажу */
+    .hero-badge { right: calc((var(--lw) - 100vw) / 2 + 5vw); top: 48%; width: 88px; }
     .hero-badge-ring text { font-size: 14px; letter-spacing: 0.06em; }
   }
 
