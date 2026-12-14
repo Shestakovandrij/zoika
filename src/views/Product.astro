@@ -189,7 +189,7 @@ const crumbsLd = {
             <section class="block" aria-labelledby="specs-title">
               <h2 id="specs-title" class="h-small">{p.specs}</h2>
               <dl class="specs">
-                {specs.map((s) => <div><dt>{s.name}</dt><dd>{s.value}</dd></div>)}
+                {specs.map((s) => <div class:list={{ 'is-wide': s.value.length > 26 }}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}
               </dl>
             </section>
           )}
@@ -267,7 +267,8 @@ const crumbsLd = {
 </Base>
 <style>
   .product { padding: clamp(20px, 3vw, 40px) 0 clamp(40px, 6vw, 80px); }
-  .product-grid { display: grid; gap: 32px; margin-top: 24px; }
+  /* minmax(0, 1fr): без нього на вузькому телефоні колонку розпирає рядок покупки і сторінка їде вбік */
+  .product-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 24px; }
   /* десктоп: фото й опис ліворуч, блок покупки праворуч закріплений і їде разом зі скролом до кінця опису */
   @media (min-width: 900px) {
     .product-grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-areas: 'gallery info' 'details info'; column-gap: clamp(40px, 5vw, 72px); row-gap: 0; align-items: start; }
@@ -338,11 +339,13 @@ const crumbsLd = {
   .buy-row .btn { flex: 1; white-space: nowrap; }
   /* вузький телефон: підпис кнопки в один рядок, без іконки */
   @media (max-width: 440px) { .buy-row .btn { padding-inline: 16px; } .buy-row .btn :global(svg) { display: none; } }
+  /* найвужчі телефони: лічильник і кнопка одне під одним на всю ширину */
+  @media (max-width: 374px) { .buy-row { flex-direction: column; } .buy-row :global(.qty) { justify-content: space-between; } }
   .buy-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 0.875rem; color: var(--ink-soft); }
   .buy-note :global(svg) { flex: none; color: var(--terra-strong); }
 
   /* ---------- опис ---------- */
-  .details { display: grid; gap: clamp(28px, 4vw, 44px); margin-top: clamp(20px, 4vw, 56px); }
+  .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 44px); margin-top: clamp(20px, 4vw, 56px); }
   .block h2 { margin: 0 0 14px; }
   .block .h-small { font-size: var(--step-2); margin-bottom: 14px; }
   .lead { margin: 0; font-size: var(--step-1); line-height: 1.6; color: var(--ink); max-width: 60ch; }
@@ -351,9 +354,12 @@ const crumbsLd = {
   .pairing h3 { margin: 0 0 2px; font: 700 0.75rem/1.4 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); }
   .pairing p { margin: 0; color: var(--ink); }
 
-  .specs { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: var(--radius); overflow: hidden; background: var(--line); box-shadow: 0 0 0 1px var(--line); }
-  @media (max-width: 640px) { .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .specs div { padding: 14px 16px 15px; background: var(--paper); }
+  /* лінії між клітинками малює тінь кожної клітинки (правий і нижній край), зовнішні ховає overflow;
+     так порожнє місце в останньому рядку лишається кольору паперу, а не лінії */
+  .specs { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--radius); overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+  /* телефон: дві колонки; довге значення (напр. смак) займає весь рядок, щоб не стискатися у вузьку смугу */
+  @media (max-width: 640px) { .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .specs .is-wide { grid-column: 1 / -1; } }
+  .specs div { padding: 14px 16px 15px; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line), 1px 1px 0 var(--line); }
   .specs dt { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brown); }
   .specs dd { margin: 4px 0 0; font-weight: 600; line-height: 1.35; }
 
@@ -370,14 +376,16 @@ const crumbsLd = {
   .nutrition-head h2 { margin: 0; }
   .nutrition-head span { font-size: 0.875rem; color: var(--ink-soft); }
   .nutrition dl { margin: 0; }
-  .nutrition dl div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  /* якщо значення не вміщається поруч із назвою (вузький телефон), воно переходить нижче й лишається праворуч */
+  .nutrition dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .nutrition dl div:last-child { border-bottom: 0; }
   .nutrition dt { font-weight: 600; }
-  .nutrition dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .nutrition dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
   .nutrition .is-lead { padding: 12px 0; border-bottom: 1.5px solid var(--ink); }
   .nutrition .is-lead dt, .nutrition .is-lead dd { font-weight: 700; font-size: 1.0625rem; }
   .nutrition .is-sub { padding: 6px 0 6px 18px; }
   .nutrition .is-sub dt, .nutrition .is-sub dd { font-weight: 400; font-size: 0.9375rem; color: var(--ink-soft); }
+  @media (max-width: 420px) { .nutrition { padding: 18px 16px 14px; } }
 
   /* етикетка: розгортається; всередині «надрукований» аркуш */
   .label { border-radius: var(--radius-lg); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
@@ -404,7 +412,8 @@ const crumbsLd = {
   /* ---------- схожі ---------- */
   .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 1099px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 599px) { .card-grid { grid-template-columns: 1fr; gap: 16px; } }
+  /* телефон: дві картки в ряд, як у каталозі */
+  @media (max-width: 599px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; } .card-grid :global(.card) { padding: 8px 8px 12px; } }
   .card-grid > li { display: flex; }
   .card-grid > li > :global(*) { flex: 1; }
 </style>

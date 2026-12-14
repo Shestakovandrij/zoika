@@ -118,7 +118,9 @@ const f = t.form;
   .drawer-success h3 { font-size: 1.6rem; margin-top: 16px; }
   .drawer-success p { max-width: 32ch; color: var(--ink-soft); }
 
-  .toast { position: fixed; left: 50%; bottom: calc(20px + var(--tabbar-space)); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 20px; border-radius: 999px; background: var(--green-deep); color: var(--cream); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.5); font-weight: 600; max-width: calc(100vw - 32px); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + var(--tabbar-space)); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 20px; border-radius: 999px; background: var(--green-deep); color: var(--cream); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.5); font-weight: 600; width: max-content; max-width: calc(100vw - 32px); }
+  /* left: 50% інакше обмежує ширину половиною екрана, і на телефоні «Додано до заявки» ламається в три рядки */
+  .toast button { flex: none; white-space: nowrap; }
   .toast[hidden] { display: none; }
   .toast button { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--straw); color: var(--ink); font: 700 0.9375rem var(--font-body); cursor: pointer; }
   @media (prefers-reduced-motion: no-preference) { .toast:not([hidden]) { animation: toast-in 0.3s var(--ease); } }
