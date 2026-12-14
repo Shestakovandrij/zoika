@@ -587,9 +587,21 @@ const webLd = {
   @media (max-width: 1023px) { .crates { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; } }
   /* телефон: стрічка, що гортається вбік, з видимим краєм наступної картки */
   @media (max-width: 639px) {
-    .crates { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) -36px; padding: 4px var(--gutter) 64px; scroll-padding-inline: var(--gutter); }
+    .crates { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 64%; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) -36px; padding: 4px var(--gutter) 56px; scroll-padding-inline: var(--gutter); }
     .crates::-webkit-scrollbar { display: none; }
     .crate { scroll-snap-align: start; }
+    /* компактна бирка: картка вужча (видно більше наступної), дрібніші назва, відступи й кнопка */
+    .tag-twine { height: 30px; margin-bottom: -16px; }
+    .tag-paper { --cut: 14px; width: 94%; padding: 26px 12px 12px; }
+    .tag-eyelet { top: 9px; width: 14px; height: 14px; margin-left: -7px; }
+    .tag-num { font-size: 0.625rem; }
+    .tag-name { margin-top: 4px; font-size: 1.5rem; }
+    .tag-note { margin-top: 4px; font-size: 0.75rem; }
+    .tag-perf { margin-bottom: 9px; padding-top: 10px; }
+    .tag-foot { gap: 6px; }
+    .tag-price b { font-size: 0.875rem; }
+    .tag-price small { font-size: 0.6875rem; }
+    .tag-cta { gap: 4px; min-height: 32px; padding: 0 11px; font-size: 0.75rem; }
   }
 
   /* Чому ми */
