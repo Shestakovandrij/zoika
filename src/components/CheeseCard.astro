@@ -8,6 +8,7 @@ import { Picture } from 'astro:assets';
 import CheeseArt from './CheeseArt.astro';
 import Icon from './Icon.astro';
 import Qty from './Qty.astro';
+import { isScenePhoto } from '../lib/cheeses';
 import { useT, formatPrice, formatWeight, type Lang } from '../i18n';
 import type { Cheese } from '../lib/cheeses';
 interface Props { cheese: Cheese; lang: Lang; headingLevel?: 'h2' | 'h3'; idSuffix?: string }
@@ -25,13 +26,15 @@ const aging = hasVariants
   ? t.units.monthsRange(c.agingAll[0], c.agingAll[c.agingAll.length - 1])
   : c.aging_months ? t.units.monthsShort(c.aging_months) : '';
 const fromPrice = (n: number) => (hasVariants ? t.product.from(formatPrice(n, lang)) : formatPrice(n, lang));
-// постановочне фото (не квадратне, не на білому тлі) заповнює вітрину повністю
-const scene = img ? Math.abs(img.width / img.height - 1) > 0.05 : false;
+// постановочне фото (не студійне на білому тлі) заповнює вітрину повністю;
+// вужче за вітрину (5:4), наприклад квадратне, стоїть на всю висоту, а розмита копія заповнює поля з боків
+const scene = img ? isScenePhoto(img) : false;
+const tall = scene && img ? img.width / img.height < 1.25 : false;
 const excerpt = c.excerpt?.trim();
 ---
 <article class="card" data-cheese data-cat={c.category} data-aging={c.agingAll.join(' ')}>
   <span class="paper-sheet" aria-hidden="true"></span>
-  <a class:list={['card-media', { 'is-scene': scene }]} href={c.url} tabindex="-1" aria-hidden="true">
+  <a class:list={['card-media', { 'is-scene': scene, 'is-tall': tall }]} href={c.url} tabindex="-1" aria-hidden="true">
     {img ? (
       <>
         {/* постановочне фото: розмита копія заповнює поля вітрини, саме фото ціле й по центру */}
@@ -87,6 +90,11 @@ const excerpt = c.excerpt?.trim();
     position: absolute; top: 50%; left: 0; height: auto; aspect-ratio: 3 / 2; object-fit: cover; translate: 0 -50%;
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
     mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  }
+  .card-media.is-tall :global(img:not(.scene-fill)) {
+    top: 0; left: 50%; width: auto; height: 100%; aspect-ratio: auto; translate: -50% 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   }
   @media (hover: hover) {
     .card:hover .card-media.is-scene :global(img) { transform: scale(1.04); }

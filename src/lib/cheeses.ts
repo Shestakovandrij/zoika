@@ -71,3 +71,7 @@ export function orderItems(c: Cheese) {
   if (!c.variants.length) return [{ id: c.slug, variant: undefined as Variant | undefined, price_uah: c.price_uah }];
   return c.variants.map((v) => ({ id: v.id, variant: v as Variant | undefined, price_uah: v.price_uah }));
 }
+
+// Студійні фото на білому тлі готує tools/prep_cheese_photos.py, і вони завжди рівно 1600×1600.
+// Решта (постановочні фото клієнта будь-яких пропорцій, зокрема квадратні) показуються як сцена на темному тлі.
+export const isScenePhoto = (img: { width: number; height: number }) => !(img.width === 1600 && img.height === 1600);

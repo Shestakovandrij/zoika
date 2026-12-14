@@ -12,7 +12,7 @@ import Qty from '../components/Qty.astro';
 import Icon from '../components/Icon.astro';
 import producer from '../data/producer.json';
 import { useT, href, asset, formatPrice, formatWeight, type Lang } from '../i18n';
-import { getCheeses, type Cheese } from '../lib/cheeses';
+import { getCheeses, isScenePhoto, type Cheese } from '../lib/cheeses';
 import { SITE } from '../site.config.mjs';
 
 interface Props { lang: Lang; cheese: Cheese }
@@ -27,7 +27,7 @@ const related = [...similar, ...fill];
 const abs = (path: string) => new URL(path, SITE.url).href;
 const imgs = c.images;
 // постановочне фото (не квадратне, не на білому тлі) показуємо як є, без «вітрини» з multiply
-const isScene = (img: (typeof imgs)[number]) => Math.abs(img.width / img.height - 1) > 0.05;
+const isScene = isScenePhoto;
 
 const variants = c.variants;
 const hasVariants = variants.length > 0;
@@ -173,7 +173,7 @@ const crumbsLd = {
         <div class="details">
           <section class="block" aria-labelledby="details-title">
             <h2 id="details-title">{p.details}</h2>
-            {c.description?.trim() && <p class="lead">{c.description}</p>}
+            {c.description?.trim() && c.description.trim().split(/\n\s*\n/).map((para) => <p class="lead">{para.trim()}</p>)}
             {c.pairing?.trim() && (
               <div class="pairing">
                 <span class="pairing-icon" aria-hidden="true"><Icon name="utensils" size={22} /></span>
@@ -353,6 +353,8 @@ const crumbsLd = {
   .block h2 { margin: 0 0 14px; }
   .block .h-small { font-size: var(--step-2); margin-bottom: 14px; }
   .lead { margin: 0; font-size: var(--step-1); line-height: 1.6; color: var(--ink); max-width: 60ch; }
+  /* опис може мати кілька абзаців: у JSON і в адмінці їх розділяє порожній рядок */
+  .lead + .lead { margin-top: 0.75em; }
   .pairing { display: flex; gap: 16px; align-items: flex-start; margin-top: 22px; padding: 18px 20px; border-radius: var(--radius); background: var(--straw-soft); }
   .pairing-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); color: var(--terra-strong); }
   .pairing h3 { margin: 0 0 2px; font: 700 0.75rem/1.4 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); }

@@ -85,7 +85,7 @@ collections:
           - { label: Під замовлення, value: made_to_order }
           - { label: В наявності, value: in_stock }
       - { label: Короткий опис (для картки), name: excerpt, widget: text, i18n: true }
-      - { label: Опис і смак, name: description, widget: text, i18n: true, required: false }
+      - { label: Опис і смак, name: description, widget: text, i18n: true, required: false, hint: "Порожній рядок починає новий абзац" }
       - { label: Склад, name: composition, widget: text, i18n: true }
       - { label: Зберігання, name: storage, widget: text, i18n: true }
       - { label: З чим подавати, name: pairing, widget: text, i18n: true, required: false }
