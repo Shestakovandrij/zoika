@@ -16,7 +16,7 @@ const k = t.catalog;
 const cheeses = await getCheeses(lang);
 // фільтри лише з того, що є в даних: категорії без сирів і витримка без значень не показуються
 const usedCats = CATEGORIES.filter((c) => cheeses.some((x) => x.category === c));
-const hasAging = cheeses.some((x) => x.category === 'hard' && x.aging_months);
+const hasAging = cheeses.some((x) => x.category === 'hard' && x.agingAll.length);
 const abs = (p: string) => new URL(href(lang, p), SITE.url).href;
 const crumbsLd = {
   '@context': 'https://schema.org',

@@ -1,7 +1,8 @@
 // Увесь інтерактив сайту: кошик-заявка, форми, фільтр каталогу, меню, галерея.
 // Без фреймворків. Дані про сири й тексти приходять з JSON у <body> (див. layouts/Base.astro).
 
-type Product = { t: string; p: number; w: number; u: string; i?: string };
+// v: підпис варіанта витримки («Витримка: 24 міс.»), якщо сир продається з вибором витримки
+type Product = { t: string; p: number; w: number; u: string; i?: string; v?: string };
 type Config = {
   lang: 'uk' | 'en';
   endpoint: string;
@@ -93,7 +94,7 @@ function render() {
         <a class="cart-item-img" href="${esc(l.u)}" tabindex="-1" aria-hidden="true">${l.i ? `<img src="${esc(l.i)}" alt="" width="72" height="72" loading="lazy" decoding="async">` : ''}</a>
         <a class="cart-item-title" href="${esc(l.u)}">${esc(l.t)}</a>
         <span class="cart-item-sum">${money(l.p * l.qty)}</span>
-        <span class="cart-item-meta">${weight(l.w)} · ${money(l.p)} / ${S.pcs}</span>
+        <span class="cart-item-meta">${l.v ? `<span class="cart-item-variant">${esc(l.v)}</span>` : ''}${weight(l.w)} · ${money(l.p)} / ${S.pcs}</span>
         <div class="cart-item-ctrl">
           <div class="qty" data-qty>
             <button type="button" data-qty-step="-1" aria-label="${esc(S.less)}">${ICON_MINUS}</button>
@@ -115,7 +116,7 @@ function render() {
   const mini = $('[data-cart-mini]', drawer);
   if (mini) {
     mini.innerHTML = n
-      ? `<ul>${lines().map((l) => `<li>${esc(l.t)} × ${l.qty}</li>`).join('')}</ul><p>${esc(S.total)}: ${money(sum)}</p>`
+      ? `<ul>${lines().map((l) => `<li>${esc(l.t)}${l.v ? ` (${esc(l.v.toLowerCase())})` : ''} × ${l.qty}</li>`).join('')}</ul><p>${esc(S.total)}: ${money(sum)}</p>`
       : '';
   }
 }
@@ -551,9 +552,10 @@ if (catalog) {
 
     let shown = 0;
     for (const card of cards) {
-      const a = Number(card.dataset.aging || 0);
+      // data-aging: одне значення або кілька через пробіл (сир із варіантами витримки)
+      const ages = (card.dataset.aging || '').split(' ').filter(Boolean).map(Number);
       const okCat = !cat || card.dataset.cat === cat;
-      const okAge = !age || (card.dataset.cat === 'hard' && a >= ranges[age][0] && a <= ranges[age][1]);
+      const okAge = !age || (card.dataset.cat === 'hard' && ages.some((a) => a >= ranges[age][0] && a <= ranges[age][1]));
       const show = okCat && okAge;
       card.closest('li')!.hidden = !show;
       if (show) shown++;
@@ -585,6 +587,34 @@ if (catalog) {
   catalog.classList.add('is-ready');
   apply();
 }
+
+/* ------------------------------------------------------------------ вибір витримки (сторінка сиру) */
+// Радіокнопки [data-variant] у блоці [data-buy]: обрана витримка міняє ключ позиції в кнопках
+// «Додати до заявки» / «Замовити зараз», ціну й адресу сторінки (?v=24, щоб можна було поділитися посиланням).
+$$('[data-variants]').forEach((box) => {
+  const buy = box.closest<HTMLElement>('[data-buy]');
+  if (!buy) return;
+  const radios = $$<HTMLInputElement>('input[data-variant]', box);
+  const pick = (r: HTMLInputElement, push: boolean) => {
+    r.checked = true;
+    $$('[data-add]', buy).forEach((b) => (b.dataset.add = r.value));
+    $$('[data-order-now]', buy).forEach((b) => (b.dataset.orderNow = r.value));
+    $$('[data-price-piece]', buy).forEach((el) => (el.textContent = r.dataset.piece || ''));
+    $$('[data-price-kg]', buy).forEach((el) => (el.textContent = r.dataset.kg || ''));
+    if (push) {
+      const u = new URL(location.href);
+      u.searchParams.set('v', r.dataset.key || '');
+      history.replaceState(null, '', u);
+    }
+  };
+  const fromUrl = new URLSearchParams(location.search).get('v');
+  const start = radios.find((r) => r.dataset.key === fromUrl) || radios.find((r) => r.checked) || radios[0];
+  if (start) pick(start, false);
+  box.addEventListener('change', (e) => {
+    const r = e.target as HTMLInputElement;
+    if (r.matches('input[data-variant]')) pick(r, true);
+  });
+});
 
 /* ------------------------------------------------------------------ галерея товару */
 $$('[data-gallery]').forEach((g) => {

@@ -12,7 +12,7 @@ import Preloader from '../components/Preloader.astro';
 import CustomOrderModal from '../components/CustomOrderModal.astro';
 import { SITE } from '../site.config.mjs';
 import { useT, href, asset, type Lang } from '../i18n';
-import { getCheeses } from '../lib/cheeses';
+import { getCheeses, orderItems } from '../lib/cheeses';
 
 interface Props {
   lang: Lang;
@@ -31,8 +31,23 @@ const ogImage = abs(asset(`/og-${lang}.jpg`));
 
 // Мінімальні дані про сири для кошика (назва, ціна, вага, посилання, мініатюра 160 px).
 const cheeses = await getCheeses(lang);
-const thumbs = await Promise.all(cheeses.map((c) => (c.images[0] ? getImage({ src: c.images[0], width: 160, format: 'webp' }).then((r) => r.src) : '')));
-const products = Object.fromEntries(cheeses.map((c, i) => [c.slug, { t: c.title, p: c.price_uah, w: c.weight_g, u: c.url, i: thumbs[i] }]));
+const thumbs = await Promise.all(cheeses.map((c) => (c.images[0] ? getImage({ src: c.images[0], width: 160, height: 160, fit: 'cover', format: 'webp' }).then((r) => r.src) : '')));
+// Сир із варіантами витримки дає по позиції на варіант (ключ `${slug}@${витримка}`, v — підпис витримки).
+const products = Object.fromEntries(
+  cheeses.flatMap((c, i) =>
+    orderItems(c).map((it) => [
+      it.id,
+      {
+        t: c.title,
+        p: it.price_uah,
+        w: c.weight_g,
+        u: it.variant ? `${c.url}?v=${it.variant.key}` : c.url,
+        i: thumbs[i],
+        ...(it.variant ? { v: `${t.card.aging}: ${t.units.monthsRange(it.variant.from, it.variant.to)}` } : {}),
+      },
+    ]),
+  ),
+);
 const clientConfig = {
   lang,
   endpoint: SITE.orderEndpoint.startsWith('/') ? asset(SITE.orderEndpoint) : SITE.orderEndpoint,

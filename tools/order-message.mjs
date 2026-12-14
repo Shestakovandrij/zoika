@@ -3,6 +3,7 @@
 // змінюєте текст тут — змініть і там.
 import fs from 'node:fs';
 import path from 'node:path';
+import { variantKey, variantLabelUk, variantPiecePrice } from '../src/lib/variants.mjs';
 
 /** Назви, вага й ціни з контенту сайту (src/content/cheeses): сума не залежить від того, що надіслав браузер. */
 export function loadPrices(root) {
@@ -10,7 +11,19 @@ export function loadPrices(root) {
   const out = {};
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).uk;
-    out[d.slug] = { title: d.title, weight_g: d.weight_g, price_uah: d.price_uah };
+    const variants = Array.isArray(d.variants) ? d.variants : [];
+    if (!variants.length) {
+      out[d.slug] = { title: d.title, weight_g: d.weight_g, price_uah: d.price_uah };
+      continue;
+    }
+    // як у src/pages/api/prices.json.ts: позиція на кожну витримку
+    for (const v of variants) {
+      out[`${d.slug}@${variantKey(v)}`] = {
+        title: `${d.title} (витримка ${variantLabelUk(v)})`,
+        weight_g: d.weight_g,
+        price_uah: variantPiecePrice(v, d.weight_g),
+      };
+    }
   }
   return out;
 }

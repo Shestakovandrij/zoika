@@ -64,7 +64,18 @@ collections:
           - { label: Подарункові набори, value: gift }
       - { label: 'Вага, г', name: weight_g, widget: number, value_type: int, min: 1, i18n: duplicate }
       - { label: 'Витримка, місяців', name: aging_months, widget: number, value_type: int, min: 0, max: 60, required: false, i18n: duplicate, hint: 'Для м’яких сирів і наборів можна залишити порожнім.' }
-      - { label: 'Ціна за шт., грн', name: price_uah, widget: number, value_type: int, min: 1, i18n: duplicate }
+      - { label: 'Ціна за шт., грн', name: price_uah, widget: number, value_type: int, min: 1, required: false, i18n: duplicate, hint: 'Для сиру з варіантами витримки залиште порожнім: ціни задаються нижче, за кг.' }
+      - label: Варіанти витримки (ціна за кг)
+        name: variants
+        widget: list
+        i18n: duplicate
+        required: false
+        summary: '{{fields.aging_from}}–{{fields.aging_to}} міс. · {{fields.price_kg}} грн/кг'
+        hint: 'Якщо заповнено, на сторінці сиру з’являється вибір витримки. Ціна шматочка = ціна за кг × «Вага, г».'
+        fields:
+          - { label: 'Витримка від, міс.', name: aging_from, widget: number, value_type: int, min: 1 }
+          - { label: 'Витримка до, міс.', name: aging_to, widget: number, value_type: int, min: 1, required: false, hint: 'Лише для діапазону, напр. 6–12' }
+          - { label: 'Ціна за кг, грн', name: price_kg, widget: number, value_type: int, min: 1 }
       - label: Статус
         name: status
         widget: select
@@ -78,6 +89,39 @@ collections:
       - { label: Склад, name: composition, widget: text, i18n: true }
       - { label: Зберігання, name: storage, widget: text, i18n: true }
       - { label: З чим подавати, name: pairing, widget: text, i18n: true, required: false }
+      - label: Характеристики
+        name: specs
+        widget: list
+        i18n: true
+        required: false
+        summary: '{{fields.name}}: {{fields.value}}'
+        fields:
+          - { label: Назва, name: name, widget: string }
+          - { label: Значення, name: value, widget: string }
+      - label: Харчова цінність на 100 г
+        name: nutrition
+        widget: list
+        i18n: true
+        required: false
+        summary: '{{fields.name}}: {{fields.value}}'
+        hint: 'Перший рядок виділяється (енергетична цінність).'
+        fields:
+          - { label: Назва, name: name, widget: string }
+          - { label: Значення, name: value, widget: string }
+          - { label: Підпункт (з них…), name: sub, widget: boolean, default: false, required: false }
+      - label: Етикетка
+        name: label
+        widget: object
+        i18n: true
+        required: false
+        collapsed: true
+        hint: 'Без назви блок «Етикетка» на сайті не показується. Виробник береться з src/data/producer.json.'
+        fields:
+          - { label: Назва на етикетці, name: name, widget: string, required: false }
+          - { label: Стандарт (ТУУ), name: standard, widget: string, required: false }
+          - { label: Жирність, name: fat, widget: string, required: false }
+          - { label: Строк придатності, name: shelf_life, widget: text, required: false }
+          - { label: Примітка (дата, партія, маса нетто), name: note, widget: text, required: false }
       - label: Фото
         name: images
         widget: list

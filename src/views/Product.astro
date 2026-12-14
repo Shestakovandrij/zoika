@@ -1,4 +1,8 @@
 ---
+// Сторінка сиру. Десктоп: ліворуч фото й опис, праворуч закріплений блок покупки (вибір витримки, ціна, кнопки).
+// Телефон: фото → покупка → опис (порядок у розмітці).
+// Сир із варіантами витримки (variants) продається за ціною за кг; у кошик іде шматочок вагою weight_g,
+// а ключ позиції — `${slug}@${витримка}` (див. lib/cheeses.ts і «вибір витримки» в scripts/main.ts).
 import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
@@ -6,6 +10,7 @@ import CheeseArt from '../components/CheeseArt.astro';
 import CheeseCard from '../components/CheeseCard.astro';
 import Qty from '../components/Qty.astro';
 import Icon from '../components/Icon.astro';
+import producer from '../data/producer.json';
 import { useT, href, asset, formatPrice, formatWeight, type Lang } from '../i18n';
 import { getCheeses, type Cheese } from '../lib/cheeses';
 import { SITE } from '../site.config.mjs';
@@ -21,9 +26,31 @@ const fill = similar.length < 4 ? all.filter((x) => x.category !== c.category &&
 const related = [...similar, ...fill];
 const abs = (path: string) => new URL(path, SITE.url).href;
 const imgs = c.images;
+// постановочне фото (не квадратне, не на білому тлі) показуємо як є, без «вітрини» з multiply
+const isScene = (img: (typeof imgs)[number]) => Math.abs(img.width / img.height - 1) > 0.05;
 
-const description = `${c.excerpt.replace(/^\[(демо|demo)\]\s*/, '')} ${t.categories[c.category]}, ${formatWeight(c.weight_g, lang)}${c.aging_months ? `, ${t.units.months(c.aging_months)}` : ''}. ${formatPrice(c.price_uah, lang)}.`.trim();
+const variants = c.variants;
+const hasVariants = variants.length > 0;
+const first = variants[0];
+const weight = formatWeight(c.weight_g, lang);
+const agingText = hasVariants
+  ? t.units.monthsRange(c.agingAll[0], c.agingAll[c.agingAll.length - 1])
+  : c.aging_months ? t.units.months(c.aging_months) : '';
+const priceText = hasVariants ? p.from(formatPrice(c.price_uah, lang)) : formatPrice(c.price_uah, lang);
+const specs = c.specs ?? [];
+const nutrition = c.nutrition ?? [];
+const label = c.label?.name?.trim() ? c.label : undefined;
+const address = lang === 'en' ? producer.address_en : producer.address_uk;
 
+const description = `${c.excerpt.replace(/^\[(демо|demo)\]\s*/, '')} ${t.categories[c.category]}, ${weight}${agingText ? `, ${agingText}` : ''}. ${priceText}.`.trim();
+
+const offerBase = {
+  priceCurrency: 'UAH',
+  availability: c.status === 'in_stock' ? 'https://schema.org/InStock' : 'https://schema.org/MadeToOrder',
+  url: abs(c.url),
+  seller: { '@id': abs(asset('/#org')) },
+  areaServed: 'UA',
+};
 const productLd = {
   '@context': 'https://schema.org',
   '@type': 'Product',
@@ -34,15 +61,15 @@ const productLd = {
   brand: { '@type': 'Brand', name: t.brand.name },
   image: imgs.length ? imgs.map((i) => abs(i.src)) : [abs(asset(`/og-${lang}.jpg`))],
   weight: { '@type': 'QuantitativeValue', value: c.weight_g, unitCode: 'GRM' },
-  offers: {
-    '@type': 'Offer',
-    price: c.price_uah,
-    priceCurrency: 'UAH',
-    availability: c.status === 'in_stock' ? 'https://schema.org/InStock' : 'https://schema.org/MadeToOrder',
-    url: abs(c.url),
-    seller: { '@id': abs(asset('/#org')) },
-    areaServed: 'UA',
-  },
+  offers: hasVariants
+    ? {
+        '@type': 'AggregateOffer',
+        lowPrice: Math.min(...variants.map((v) => v.price_uah)),
+        highPrice: Math.max(...variants.map((v) => v.price_uah)),
+        offerCount: variants.length,
+        ...offerBase,
+      }
+    : { '@type': 'Offer', price: c.price_uah, ...offerBase },
 };
 const crumbsLd = {
   '@context': 'https://schema.org',
@@ -69,15 +96,15 @@ const crumbsLd = {
           {imgs.length ? (
             <>
               {imgs.map((img, i) => (
-                <div class="slide" data-slide hidden={i !== 0}>
-                  <Picture src={img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 760, 1100]} sizes="(min-width: 980px) 580px, 92vw" alt={`${c.title} — ${p.photo} ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} />
+                <div class:list={['slide', { 'is-scene': isScene(img) }]} data-slide hidden={i !== 0}>
+                  <Picture src={img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 760, 1100, 1400]} sizes="(min-width: 1240px) 640px, (min-width: 900px) 52vw, 92vw" alt={`${c.title} — ${p.photo} ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
                 </div>
               ))}
               {imgs.length > 1 && (
                 <div class="thumbs" role="group" aria-label={p.gallery}>
                   {imgs.map((img, i) => (
-                    <button type="button" data-thumb={i} aria-current={String(i === 0)} aria-label={`${p.photo} ${i + 1}`}>
-                      <Picture src={img} formats={['webp']} widths={[120]} sizes="80px" alt="" />
+                    <button type="button" class:list={{ 'is-scene': isScene(img) }} data-thumb={i} aria-current={String(i === 0)} aria-label={`${p.photo} ${i + 1}`}>
+                      <Picture src={img} formats={['webp']} widths={[160]} sizes="80px" alt="" />
                     </button>
                   ))}
                 </div>
@@ -89,47 +116,137 @@ const crumbsLd = {
         </div>
 
         <div class="info">
-          <div class="badges">
-            {c.aging_months ? <span class="badge badge--aging">{t.card.aging}: {t.units.months(c.aging_months)}</span> : null}
-            <span class="badge badge--status" data-status={c.status}>{t.status[c.status]}</span>
-          </div>
+          <p class="eyebrow">{t.categories[c.category]}{agingText ? <><span aria-hidden="true"> · </span>{agingText}</> : null}</p>
           <h1>{c.title}</h1>
           {c.excerpt?.trim() && <p class="excerpt">{c.excerpt}</p>}
-          <dl class="facts">
-            <div><dt>{t.card.weight}</dt><dd>{formatWeight(c.weight_g, lang)}</dd></div>
-            {c.aging_months ? <div><dt>{t.card.aging}</dt><dd>{t.units.months(c.aging_months)}</dd></div> : null}
-            <div><dt>{p.milk}</dt><dd>{p.milkValue}</dd></div>
-            <div><dt>{p.status}</dt><dd>{t.status[c.status]}</dd></div>
-          </dl>
+          <ul class="meta">
+            <li><Icon name="milk" size={20} /><span>{p.milk}: {p.milkValue}</span></li>
+            <li><Icon name="package" size={20} /><span>{hasVariants ? p.piece(weight) : `${t.card.weight}: ${weight}`}</span></li>
+            <li class="meta-status" data-status={c.status}><span class="dot" aria-hidden="true"></span><span>{t.status[c.status]}</span></li>
+          </ul>
+
           <div class="buy" data-buy>
-            <p class="price"><strong>{formatPrice(c.price_uah, lang)}</strong> <span>{t.units.perItem} · {formatWeight(c.weight_g, lang)}</span></p>
+            {hasVariants ? (
+              <>
+                <fieldset class="variants" data-variants>
+                  <legend>{p.chooseAging}</legend>
+                  <div class="variant-grid">
+                    {variants.map((v, i) => (
+                      <label class="variant">
+                        <input
+                          type="radio"
+                          name={`aging-${c.slug}`}
+                          value={v.id}
+                          checked={i === 0}
+                          data-variant
+                          data-key={v.key}
+                          data-kg={formatPrice(v.price_kg, lang)}
+                          data-piece={p.pieceApprox(formatPrice(v.price_uah, lang), weight)}
+                        />
+                        <span class="variant-age"><b>{v.to ? `${v.from}–${v.to}` : v.from}</b> {t.units.monthsRange(v.from).replace(/^\d+\s*/, '')}</span>
+                        <span class="variant-price">{formatPrice(v.price_kg, lang)}/{t.units.kg}</span>
+                        <span class="variant-check" aria-hidden="true"><Icon name="check" size={14} stroke={2.5} /></span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div class="price">
+                  <p class="price-main"><strong data-price-kg>{formatPrice(first.price_kg, lang)}</strong><span>{p.perKgLabel}</span></p>
+                  <p class="price-piece" data-price-piece>{p.pieceApprox(formatPrice(first.price_uah, lang), weight)}</p>
+                  <p class="price-note">{p.kgNote}</p>
+                </div>
+              </>
+            ) : (
+              <div class="price">
+                <p class="price-main"><strong>{formatPrice(c.price_uah, lang)}</strong><span>{t.units.perItem} · {weight}</span></p>
+              </div>
+            )}
             <div class="buy-row">
               <Qty lang={lang} id={`qty-main-${c.slug}`} />
-              <button type="button" class="btn" data-add={c.slug} data-added-label={t.card.added}>{t.card.add}</button>
+              <button type="button" class="btn" data-add={hasVariants ? first.id : c.slug} data-added-label={t.card.added}><span data-add-label>{t.card.add}</span><Icon name="basket" size={20} /></button>
             </div>
-            <button type="button" class="btn btn--accent btn--block" data-order-now={c.slug}>{p.orderNow}<Icon name="arrow" size={20} /></button>
+            <button type="button" class="btn btn--accent btn--block" data-order-now={hasVariants ? first.id : c.slug}>{p.orderNow}<Icon name="arrow" size={20} /></button>
             <p class="buy-note"><Icon name="truck" size={20} />{p.deliveryNote}</p>
           </div>
         </div>
 
-      <section class="details" aria-labelledby="details-title">
-        <h2 id="details-title">{p.details}</h2>
-        <div class="details-grid">
-          {(c.description?.trim() || c.pairing?.trim()) && (
-            <div class="details-main">
-              {c.description?.trim() && <><h3>{p.taste}</h3><p>{c.description}</p></>}
-              {c.pairing?.trim() && <><h3>{p.pairing}</h3><p>{c.pairing}</p></>}
-            </div>
+        <div class="details">
+          <section class="block" aria-labelledby="details-title">
+            <h2 id="details-title">{p.details}</h2>
+            {c.description?.trim() && <p class="lead">{c.description}</p>}
+            {c.pairing?.trim() && (
+              <div class="pairing">
+                <span class="pairing-icon" aria-hidden="true"><Icon name="utensils" size={22} /></span>
+                <div>
+                  <h3>{p.pairing}</h3>
+                  <p>{c.pairing}</p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {specs.length > 0 && (
+            <section class="block" aria-labelledby="specs-title">
+              <h2 id="specs-title" class="h-small">{p.specs}</h2>
+              <dl class="specs">
+                {specs.map((s) => <div><dt>{s.name}</dt><dd>{s.value}</dd></div>)}
+              </dl>
+            </section>
           )}
-          <dl class="details-list">
-            <div><dt>{p.composition}</dt><dd>{c.composition}</dd></div>
-            <div><dt>{p.milk}</dt><dd>{p.milkValue}</dd></div>
-            <div><dt>{t.card.weight}</dt><dd>{formatWeight(c.weight_g, lang)}</dd></div>
-            {c.aging_months ? <div><dt>{t.card.aging}</dt><dd>{t.units.months(c.aging_months)}</dd></div> : null}
-            <div><dt>{p.storage}</dt><dd>{c.storage}</dd></div>
-          </dl>
+
+          <section class="block" aria-label={`${p.composition}, ${p.storage}`}>
+            <dl class="rows">
+              <div><dt>{p.composition}</dt><dd>{c.composition}</dd></div>
+              <div><dt>{p.milk}</dt><dd>{p.milkValue}</dd></div>
+              {!specs.length && <div><dt>{t.card.weight}</dt><dd>{weight}</dd></div>}
+              {!specs.length && agingText && <div><dt>{t.card.aging}</dt><dd>{agingText}</dd></div>}
+              <div><dt>{p.storage}</dt><dd>{c.storage}</dd></div>
+            </dl>
+          </section>
+
+          {nutrition.length > 0 && (
+            <section class="block nutrition" aria-labelledby="nutrition-title">
+              <div class="nutrition-head">
+                <h2 id="nutrition-title" class="h-small">{p.nutrition}</h2>
+                <span>{p.nutritionPer}</span>
+              </div>
+              <dl>
+                {nutrition.map((n, i) => (
+                  <div class:list={{ 'is-sub': n.sub, 'is-lead': i === 0 }}><dt>{n.name}</dt><dd>{n.value}</dd></div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          {label && (
+            <details class="label">
+              <summary>
+                <span class="label-icon" aria-hidden="true"><Icon name="clipboard" size={22} /></span>
+                <span class="label-title"><b>{p.label}</b><small>{p.labelHint}</small></span>
+                <span class="label-chevron" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+              </summary>
+              <div class="label-sheet">
+                <p class="label-name">{label.name}</p>
+                {(label.fat || label.standard) && (
+                  <p class="label-tech">
+                    {label.fat}{label.fat && label.standard ? <br /> : null}{label.standard}
+                  </p>
+                )}
+                <p><b>{p.composition}:</b> {c.composition}</p>
+                {nutrition.length > 0 && (
+                  <p><b>{p.nutrition} {p.nutritionPer}:</b> {nutrition.map((n) => `${n.name} ${n.value}`).join('; ')}</p>
+                )}
+                {label.shelf_life && <p><b>{p.shelfLife}:</b> {label.shelf_life}</p>}
+                {label.note && <p>{label.note}</p>}
+                <p class="label-producer">
+                  <b>{p.producer}:</b> {producer.name}<br />
+                  {address}<br />
+                  <a href={`tel:+38${producer.phone.replace(/\D/g, '')}`}>{producer.phone}</a> · <a href={`mailto:${producer.email}`}>{producer.email}</a>
+                </p>
+              </div>
+            </details>
+          )}
         </div>
-      </section>
       </div>
     </div>
   </section>
@@ -151,49 +268,140 @@ const crumbsLd = {
 <style>
   .product { padding: clamp(20px, 3vw, 40px) 0 clamp(40px, 6vw, 80px); }
   .product-grid { display: grid; gap: 32px; margin-top: 24px; }
-  /* десктоп: фото й «Про сир» ліворуч, ціна й кнопки праворуч закріплені й їдуть разом зі скролом до кінця опису.
-     Телефон: фото → ціна й кнопки → опис (порядок у розмітці) */
+  /* десктоп: фото й опис ліворуч, блок покупки праворуч закріплений і їде разом зі скролом до кінця опису */
   @media (min-width: 900px) {
-    .product-grid { grid-template-columns: 1.05fr 1fr; grid-template-areas: 'gallery info' 'details info'; column-gap: 64px; row-gap: 0; align-items: start; }
+    .product-grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-areas: 'gallery info' 'details info'; column-gap: clamp(40px, 5vw, 72px); row-gap: 0; align-items: start; }
     .gallery { grid-area: gallery; }
     .details { grid-area: details; }
-    .info { grid-area: info; position: sticky; top: calc(var(--header-h) + 24px); }
+    .info { grid-area: info; position: sticky; top: calc(var(--header-h) + 20px); }
   }
+
+  /* ---------- фото ---------- */
   .slide { border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 0 0 1px rgba(110, 75, 48, 0.1); background: #f2e8d2; isolation: isolate; }
   .slide[hidden] { display: none; }
   /* фото клієнта на білому тлі: multiply робить біле кольором фону, тінь сиру лишається */
   .slide :global(img) { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
-  .thumbs button { background: #f2e8d2; }
-  .thumbs :global(img) { mix-blend-mode: multiply; }
+  /* постановочне фото: на всю ширину у своїх пропорціях, з м'якою тінню, як фотографія на столі */
+  .slide.is-scene { box-shadow: 0 1px 2px rgba(63, 52, 30, 0.08), 0 30px 60px -30px rgba(63, 52, 30, 0.45); background: #3a2a1c; }
+  .slide.is-scene :global(img) { aspect-ratio: auto; height: auto; object-fit: cover; mix-blend-mode: normal; }
   .thumbs { display: flex; gap: 10px; margin-top: 12px; }
-  .thumbs button { width: 80px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; cursor: pointer; background: none; }
+  .thumbs button { width: 80px; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; cursor: pointer; background: #f2e8d2; }
   .thumbs button[aria-current='true'] { border-color: var(--green); }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .info h1 { font-size: var(--step-3); margin-bottom: 12px; }
-  .excerpt { font-size: var(--step-1); color: var(--ink-soft); line-height: 1.5; }
-  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 24px 0; border-radius: var(--radius); overflow: hidden; background: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
-  .facts div { background: var(--paper); padding: 12px 16px; }
-  /* непарна кількість фактів (напр. без витримки): останній на всю ширину, без порожньої клітинки */
-  .facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .facts dt { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brown); }
-  .facts dd { margin: 2px 0 0; font-weight: 600; }
-  .buy { display: grid; gap: 14px; padding: 24px; border-radius: var(--radius-lg); background: var(--paper); box-shadow: var(--shadow); }
-  .price { margin: 0; display: flex; align-items: baseline; gap: 8px; }
-  .price strong { font: 700 2rem/1 var(--font-head); }
-  .price span { color: var(--ink-soft); }
+  .thumbs :global(img) { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .thumbs .is-scene :global(img) { object-fit: cover; mix-blend-mode: normal; }
+
+  /* ---------- назва й коротко ---------- */
+  .eyebrow { margin: 0 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brown); }
+  .info h1 { font-size: clamp(2.6rem, 2rem + 2.6vw, 4rem); line-height: 0.95; margin: 0 0 14px; }
+  .excerpt { margin: 0; font-size: var(--step-1); color: var(--ink-soft); line-height: 1.5; max-width: 46ch; }
+  .meta { list-style: none; margin: 20px 0 24px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9375rem; color: var(--ink-soft); }
+  .meta li { display: inline-flex; align-items: center; gap: 8px; }
+  .meta :global(svg) { color: var(--terra-strong); flex: none; }
+  .meta-status { font-weight: 600; color: var(--green); }
+  .meta-status .dot { width: 8px; height: 8px; margin-inline: 6px 2px; border-radius: 50%; background: var(--straw); box-shadow: 0 0 0 4px var(--straw-soft); }
+  .meta-status[data-status='in_stock'] .dot { background: var(--green); box-shadow: 0 0 0 4px var(--sage-soft); }
+
+  /* ---------- покупка ---------- */
+  .buy { position: relative; isolation: isolate; display: grid; gap: 16px; padding: clamp(20px, 2.4vw, 28px); border-radius: var(--radius-lg); background: var(--paper); box-shadow: var(--shadow), inset 0 0 0 1px rgba(110, 75, 48, 0.08); }
+
+  .variants { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .variants legend { padding: 0; margin-bottom: 10px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); }
+  .variant-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 420px), (min-width: 900px) and (max-width: 1060px) { .variant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .variant {
+    position: relative; display: grid; gap: 2px; padding: 12px 12px 11px; border-radius: 14px; cursor: pointer;
+    background: var(--cream); box-shadow: inset 0 0 0 1.5px rgba(110, 75, 48, 0.18);
+    transition: box-shadow 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .variant:hover { box-shadow: inset 0 0 0 1.5px var(--sage); }
+  .variant input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .variant-age { font-size: 0.8125rem; color: var(--ink-soft); white-space: nowrap; }
+  .variant-age b { font: 700 1.9rem/1 var(--font-head); color: var(--ink); letter-spacing: -0.01em; }
+  .variant-price { font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+  .variant-check {
+    position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--green); color: var(--cream); opacity: 0; transform: scale(0.6); transition: opacity 0.2s var(--ease), transform 0.25s var(--ease);
+  }
+  .variant:has(input:checked) { background: #fff; box-shadow: inset 0 0 0 2px var(--green), 0 10px 20px -14px rgba(47, 69, 34, 0.8); }
+  .variant:has(input:checked) .variant-price { color: var(--green); }
+  .variant:has(input:checked) .variant-check { opacity: 1; transform: none; }
+  .variant:has(input:focus-visible) { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+
+  .price { display: grid; gap: 2px; }
+  .price p { margin: 0; }
+  .price-main { display: flex; align-items: baseline; gap: 10px; }
+  .price-main strong { font: 700 clamp(2.4rem, 2rem + 1.2vw, 3rem)/1 var(--font-head); color: var(--green-deep); }
+  .price-main span { color: var(--ink-soft); }
+  .price-piece { font-weight: 600; color: var(--ink); }
+  .price-note { font-size: 0.8125rem; color: var(--ink-soft); }
   .buy-row { display: flex; gap: 10px; }
-  .buy-row .btn { flex: 1; }
-  .buy-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+  .buy-row .btn { flex: 1; white-space: nowrap; }
+  /* вузький телефон: підпис кнопки в один рядок, без іконки */
+  @media (max-width: 440px) { .buy-row .btn { padding-inline: 16px; } .buy-row .btn :global(svg) { display: none; } }
+  .buy-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 0.875rem; color: var(--ink-soft); }
   .buy-note :global(svg) { flex: none; color: var(--terra-strong); }
-  .details { margin-top: clamp(48px, 7vw, 88px); }
-  .details-grid { display: grid; gap: 32px; }
-  .details-main h3 { margin-top: 8px; }
-  .details-main p { color: var(--ink-soft); max-width: 60ch; }
-  .details-list { margin: 0; display: grid; }
-  .details-list div { display: grid; grid-template-columns: minmax(110px, 0.4fr) 1fr; gap: 16px; padding: 14px 0; border-top: 1.5px solid var(--line); }
-  .details-list div:last-child { border-bottom: 1.5px solid var(--line); }
-  .details-list dt { font-weight: 700; color: var(--green); }
-  .details-list dd { margin: 0; color: var(--ink-soft); }
+
+  /* ---------- опис ---------- */
+  .details { display: grid; gap: clamp(28px, 4vw, 44px); margin-top: clamp(20px, 4vw, 56px); }
+  .block h2 { margin: 0 0 14px; }
+  .block .h-small { font-size: var(--step-2); margin-bottom: 14px; }
+  .lead { margin: 0; font-size: var(--step-1); line-height: 1.6; color: var(--ink); max-width: 60ch; }
+  .pairing { display: flex; gap: 16px; align-items: flex-start; margin-top: 22px; padding: 18px 20px; border-radius: var(--radius); background: var(--straw-soft); }
+  .pairing-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); color: var(--terra-strong); }
+  .pairing h3 { margin: 0 0 2px; font: 700 0.75rem/1.4 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); }
+  .pairing p { margin: 0; color: var(--ink); }
+
+  .specs { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: var(--radius); overflow: hidden; background: var(--line); box-shadow: 0 0 0 1px var(--line); }
+  @media (max-width: 640px) { .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .specs div { padding: 14px 16px 15px; background: var(--paper); }
+  .specs dt { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brown); }
+  .specs dd { margin: 4px 0 0; font-weight: 600; line-height: 1.35; }
+
+  .rows { margin: 0; display: grid; }
+  .rows div { display: grid; grid-template-columns: minmax(110px, 0.32fr) 1fr; gap: 16px; padding: 14px 0; border-top: 1.5px solid var(--line); }
+  .rows div:last-child { border-bottom: 1.5px solid var(--line); }
+  .rows dt { font-weight: 700; color: var(--green); }
+  .rows dd { margin: 0; color: var(--ink-soft); }
+  @media (max-width: 520px) { .rows div { grid-template-columns: 1fr; gap: 4px; } }
+
+  /* харчова цінність: як таблиця на упаковці, перший рядок (енергія) виділений */
+  .nutrition { padding: 22px 24px 18px; border-radius: var(--radius-lg); background: var(--paper); box-shadow: var(--shadow), inset 0 0 0 1px rgba(110, 75, 48, 0.08); }
+  .nutrition-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 3px solid var(--ink); }
+  .nutrition-head h2 { margin: 0; }
+  .nutrition-head span { font-size: 0.875rem; color: var(--ink-soft); }
+  .nutrition dl { margin: 0; }
+  .nutrition dl div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .nutrition dl div:last-child { border-bottom: 0; }
+  .nutrition dt { font-weight: 600; }
+  .nutrition dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .nutrition .is-lead { padding: 12px 0; border-bottom: 1.5px solid var(--ink); }
+  .nutrition .is-lead dt, .nutrition .is-lead dd { font-weight: 700; font-size: 1.0625rem; }
+  .nutrition .is-sub { padding: 6px 0 6px 18px; }
+  .nutrition .is-sub dt, .nutrition .is-sub dd { font-weight: 400; font-size: 0.9375rem; color: var(--ink-soft); }
+
+  /* етикетка: розгортається; всередині «надрукований» аркуш */
+  .label { border-radius: var(--radius-lg); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+  .label summary { display: flex; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; list-style: none; border-radius: var(--radius-lg); }
+  .label summary::-webkit-details-marker { display: none; }
+  .label summary:focus-visible { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
+  .label-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--sage-soft); color: var(--green); }
+  .label-title { display: grid; flex: 1; }
+  .label-title b { font: 700 var(--step-2)/1.1 var(--font-head); }
+  .label-title small { font-size: 0.875rem; color: var(--ink-soft); }
+  .label-chevron { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); transition: transform 0.3s var(--ease); }
+  .label[open] .label-chevron { transform: rotate(180deg); }
+  .label-sheet {
+    margin: 0 20px 20px; padding: 20px 22px; border-radius: 10px; background: #fffdf8; border: 1.5px dashed rgba(110, 75, 48, 0.3);
+    font-size: 0.875rem; line-height: 1.6; color: var(--ink);
+  }
+  .label-sheet p { margin: 0 0 10px; }
+  .label-sheet p:last-child { margin-bottom: 0; }
+  .label-name { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+  .label-tech { color: var(--ink-soft); }
+  .label-producer { padding-top: 10px; border-top: 1px solid var(--line); }
+  .label-producer a { color: var(--green); }
+
+  /* ---------- схожі ---------- */
   .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 1099px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 599px) { .card-grid { grid-template-columns: 1fr; gap: 16px; } }

@@ -16,12 +16,22 @@ const t = useT(lang);
 const H = headingLevel;
 const img = c.images[0];
 // ціна за кг допомагає порівняти шматки різної ваги (250 і 350 г)
-const perKg = c.category !== 'gift' && c.weight_g < 1000 ? Math.round((c.price_uah / c.weight_g) * 1000 / 10) * 10 : 0;
+const hasVariants = c.variants.length > 0;
+// сир із варіантами витримки: ціна «від», ціна за кг найменша з варіантів, замість кошика — перехід до вибору витримки
+const perKg = hasVariants
+  ? Math.min(...c.variants.map((v) => v.price_kg))
+  : c.category !== 'gift' && c.weight_g < 1000 ? Math.round((c.price_uah / c.weight_g) * 1000 / 10) * 10 : 0;
+const aging = hasVariants
+  ? t.units.monthsRange(c.agingAll[0], c.agingAll[c.agingAll.length - 1])
+  : c.aging_months ? t.units.monthsShort(c.aging_months) : '';
+const fromPrice = (n: number) => (hasVariants ? t.product.from(formatPrice(n, lang)) : formatPrice(n, lang));
+// постановочне фото (не квадратне, не на білому тлі) заповнює вітрину повністю
+const scene = img ? Math.abs(img.width / img.height - 1) > 0.05 : false;
 const excerpt = c.excerpt?.trim();
 ---
-<article class="card" data-cheese data-cat={c.category} data-aging={c.aging_months ?? ''}>
+<article class="card" data-cheese data-cat={c.category} data-aging={c.agingAll.join(' ')}>
   <span class="paper-sheet" aria-hidden="true"></span>
-  <a class="card-media" href={c.url} tabindex="-1" aria-hidden="true">
+  <a class:list={['card-media', { 'is-scene': scene }]} href={c.url} tabindex="-1" aria-hidden="true">
     {img ? (
       <Picture src={img} formats={['avif', 'webp']} fallbackFormat="webp" widths={[360, 560, 760]} sizes="(min-width: 1100px) 300px, (min-width: 640px) 45vw, 80vw" alt="" loading="lazy" />
     ) : (
@@ -30,19 +40,27 @@ const excerpt = c.excerpt?.trim();
   </a>
   <p class="card-flag" data-status={c.status}>{t.status[c.status]}</p>
   <div class="card-body">
-    <p class="card-cat">{t.categories[c.category]}{c.aging_months ? ` · ${t.units.monthsShort(c.aging_months)}` : ''}</p>
+    <p class="card-cat">{t.categories[c.category]}{aging ? ` · ${aging}` : ''}</p>
     <div class="card-head">
       <H class="card-title"><a href={c.url}>{c.title}</a></H>
-      <p class="card-price">{formatPrice(c.price_uah, lang)}</p>
+      <p class="card-price">{fromPrice(c.price_uah)}</p>
     </div>
-    <p class="card-weight">{formatWeight(c.weight_g, lang)}{perKg ? <> · {formatPrice(perKg, lang)}/{t.units.kg}</> : null}</p>
+    <p class="card-weight">{formatWeight(c.weight_g, lang)}{perKg ? <> · {fromPrice(perKg)}/{t.units.kg}</> : null}</p>
     {excerpt && <p class="card-excerpt">{excerpt}</p>}
-    <div class="card-buy" data-buy>
-      <button type="button" class="card-add" data-add={c.slug} data-added-label={t.card.added}>
-        <span data-add-label><span class="add-full">{t.card.add}</span><span class="add-short">{t.card.addShort}</span></span><Icon name="basket" size={18} />
-      </button>
-      <Qty lang={lang} id={`qty-${c.slug}-${idSuffix}`} />
-    </div>
+    {hasVariants ? (
+      <div class="card-buy">
+        <a class="card-add card-add--choose" href={c.url}>
+          <span data-add-label><span class="add-full">{t.card.chooseAging}</span><span class="add-short">{t.card.chooseShort}</span></span><Icon name="arrow" size={18} />
+        </a>
+      </div>
+    ) : (
+      <div class="card-buy" data-buy>
+        <button type="button" class="card-add" data-add={c.slug} data-added-label={t.card.added}>
+          <span data-add-label><span class="add-full">{t.card.add}</span><span class="add-short">{t.card.addShort}</span></span><Icon name="basket" size={18} />
+        </button>
+        <Qty lang={lang} id={`qty-${c.slug}-${idSuffix}`} />
+      </div>
+    )}
   </div>
 </article>
 <style>
@@ -58,6 +76,8 @@ const excerpt = c.excerpt?.trim();
   .card-media :global(picture) { position: absolute; inset: 0; display: block; }
   .card-media :global(img) { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform 0.9s var(--ease); }
   .card-media :global(.cheese-art) { height: 100%; aspect-ratio: auto; background: none; }
+  .card-media.is-scene :global(img) { object-fit: cover; }
+  @media (hover: hover) { .card:hover .card-media.is-scene :global(img) { transform: scale(1.05); } }
 
   /* стрічка-прапорець: виходить за лівий край вітрини, під нею «загин» темнішого кольору */
   .card-flag {
@@ -108,6 +128,9 @@ const excerpt = c.excerpt?.trim();
   .card-add:active { transform: scale(0.98); }
   .card-add:focus-visible { outline: 3px solid var(--terra-strong); outline-offset: 2px; }
   .card-add.is-added { background: var(--terra-strong); }
+  /* «Обрати витримку»: посилання на сторінку сиру, на всю ширину замість кнопки й лічильника */
+  .card-add--choose { text-decoration: none; }
+  .card-add--choose:hover :global(svg) { transform: translateX(3px); }
   /* Вузька картка (дві в рядок на телефоні, ≤ 240 px): ціна під назвою, без опису,
      лічильник і «Додати» одне під одним на всю ширину, стрічка статусу дрібніша */
   @container card (max-width: 240px) {
@@ -129,6 +152,10 @@ const excerpt = c.excerpt?.trim();
     .card-buy .card-add { flex: none; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 50%; }
     .card-buy .card-add :global(svg) { display: block; }
     .card-add [data-add-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* «Обрати»: лічильника немає, тож кнопка лишається з підписом на всю ширину */
+    .card-buy .card-add--choose { flex: 1; width: auto; padding: 0 12px; border-radius: 999px; }
+    .card-add--choose [data-add-label] { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+    .card-buy .card-add--choose :global(svg) { display: none; }
     .card-buy :global(.qty button) { flex: none; }
     .card-buy :global(.qty input) { min-width: 1.4em; }
   }
