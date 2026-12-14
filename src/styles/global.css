@@ -180,12 +180,6 @@ a:hover {
   color: var(--terra-strong);
   margin-bottom: 14px;
 }
-.eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: currentColor;
-}
 
 .lead {
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
