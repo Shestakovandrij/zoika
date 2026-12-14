@@ -1,0 +1,90 @@
+{
+  "uk": {
+    "title": "З пажитником",
+    "slug": "z-pazhytnykom",
+    "category": "hard",
+    "weight_g": 300,
+    "variants": [
+      { "aging_from": 6, "aging_to": 12, "price_kg": 1000 },
+      { "aging_from": 24, "price_kg": 1150 }
+    ],
+    "status": "made_to_order",
+    "excerpt": "Ніжний сир із козиного молока з насінням пажитнику, вершково-молочним смаком і горіховим ароматом",
+    "description": "Ніжний фермерський сир із козиного молока з вершково-молочним смаком та яскраво вираженим ароматом горіха. Саме насіння пажитнику (фенугреку) надає сиру характерних горіхових ноток, легкої пряності та приємного післясмаку",
+    "composition": "Молоко козине незбиране, молоко козине знежирене, сіль кухонна харчова, агент твердіння хлорид кальцію, пажитник (фенугрек сушений), бактеріальна закваска (мезофільні та термофільні молочнокислі бактерії), молокозсідальний ферментний препарат мікробіального походження (хімозин)",
+    "storage": "За температури від 0 до +6 °C і відносної вологості повітря 80–85 %, не більше 90 діб. Перед подачею потримайте 30–40 хвилин при кімнатній температурі",
+    "pairing": "Гармонійне поєднання молочної ніжності та горіхового аромату робить цей сир чудовим вибором для сніданків, сирних тарілок і легких закусок. Особливо добре смакує з медом, грушею та білим вином",
+    "specs": [
+      { "name": "Тип сиру", "value": "твердий" },
+      { "name": "Молоко", "value": "козине, власного виробництва" },
+      { "name": "Смак", "value": "ніжний, вершково-молочний, з вираженими горіховими нотками" },
+      { "name": "Аромат", "value": "насичений, горіховий" },
+      { "name": "Текстура", "value": "щільна, ніжна" },
+      { "name": "Особливість", "value": "додавання насіння пажитнику" },
+      { "name": "Вага шматочка", "value": "300 г ± 10 г" }
+    ],
+    "nutrition": [
+      { "name": "Енергетична цінність", "value": "1435 кДж / 343 ккал" },
+      { "name": "Жири", "value": "не менше 27,0 г" },
+      { "name": "насичені", "value": "14,28 г", "sub": true },
+      { "name": "мононенасичені", "value": "8,96 г", "sub": true },
+      { "name": "поліненасичені", "value": "3,76 г", "sub": true },
+      { "name": "Білки", "value": "не менше 25,0 г" },
+      { "name": "Сіль", "value": "2,0 г" }
+    ],
+    "label": {
+      "name": "Сир козиний твердий з пажитником",
+      "standard": "ТУУ 10.5-37582989-003:2016",
+      "fat": "Масова частка жиру в сухій речовині 50,0 % ± 1,5 %",
+      "shelf_life": "Не більше 90 діб за температури від 0 до +6 °C і відносної вологості повітря від 80 до 85 %",
+      "note": "Дата виробництва (фасування) вказана на пакуванні. Номер партії (L) відповідає даті фасування. Маса нетто ℮ вказана на пакуванні"
+    },
+    "images": [
+      "../../assets/cheeses/z-pazhytnykom.jpg"
+    ],
+    "featured": false,
+    "sort": 100
+  },
+  "en": {
+    "title": "With Fenugreek",
+    "slug": "z-pazhytnykom",
+    "category": "hard",
+    "weight_g": 300,
+    "status": "made_to_order",
+    "excerpt": "Delicate goat milk cheese with fenugreek seeds, a creamy, milky flavour and a nutty aroma",
+    "description": "A delicate farmhouse goat milk cheese with a creamy, milky flavour and a pronounced nutty aroma. It is the fenugreek seeds that give the cheese its characteristic nutty notes, a light spiciness and a pleasant finish",
+    "composition": "Whole goat milk, skimmed goat milk, food-grade table salt, firming agent calcium chloride, fenugreek (dried), bacterial starter culture (mesophilic and thermophilic lactic acid bacteria), microbial milk-clotting enzyme (chymosin)",
+    "storage": "At 0 to +6 °C and 80–85 % relative humidity, for no more than 90 days. Let it rest at room temperature for 30–40 minutes before serving",
+    "pairing": "The harmony of milky delicacy and nutty aroma makes this cheese a great choice for breakfast, cheese boards and light snacks. Especially good with honey, pear and white wine",
+    "specs": [
+      { "name": "Type", "value": "hard" },
+      { "name": "Milk", "value": "goat, from our own farm" },
+      { "name": "Flavour", "value": "delicate, creamy and milky, with pronounced nutty notes" },
+      { "name": "Aroma", "value": "rich, nutty" },
+      { "name": "Texture", "value": "dense, delicate" },
+      { "name": "Special feature", "value": "with fenugreek seeds" },
+      { "name": "Piece weight", "value": "300 g ± 10 g" }
+    ],
+    "nutrition": [
+      { "name": "Energy", "value": "1435 kJ / 343 kcal" },
+      { "name": "Fat", "value": "at least 27.0 g" },
+      { "name": "saturates", "value": "14.28 g", "sub": true },
+      { "name": "monounsaturates", "value": "8.96 g", "sub": true },
+      { "name": "polyunsaturates", "value": "3.76 g", "sub": true },
+      { "name": "Protein", "value": "at least 25.0 g" },
+      { "name": "Salt", "value": "2.0 g" }
+    ],
+    "label": {
+      "name": "Hard goat cheese with fenugreek",
+      "standard": "TU U 10.5-37582989-003:2016",
+      "fat": "Fat in dry matter 50.0 % ± 1.5 %",
+      "shelf_life": "No more than 90 days at 0 to +6 °C and 80 to 85 % relative humidity",
+      "note": "Production (packing) date is shown on the package. Lot number (L) matches the packing date. Net weight ℮ is shown on the package"
+    },
+    "images": [
+      "../../assets/cheeses/z-pazhytnykom.jpg"
+    ],
+    "featured": false,
+    "sort": 100
+  }
+}
