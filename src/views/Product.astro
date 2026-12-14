@@ -258,9 +258,12 @@ const crumbsLd = {
           <h2 id="related-title">{p.similar}</h2>
           <a class="link-arrow" href={href(lang, '/catalog/')}>{p.backToCatalog}<Icon name="arrow" size={20} /></a>
         </div>
-        <ul class="card-grid">
+        <div class="swipe-hint" aria-hidden="true" style={`--hint: url(${asset('/swipe-hint.png')})`}><span></span></div>
+        <ul class="card-grid" data-slider>
           {related.map((r) => <li><CheeseCard cheese={r} lang={lang} /></li>)}
         </ul>
+        <!-- лише на телефоні: індикатор стрічки -->
+        <div class="slider-dots" data-slider-dots aria-hidden="true"></div>
       </div>
     </section>
   )}
@@ -413,8 +416,26 @@ const crumbsLd = {
   /* ---------- схожі ---------- */
   .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 1099px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  /* телефон: дві картки в ряд, як у каталозі */
-  @media (max-width: 599px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; } .card-grid :global(.card) { padding: 8px 8px 12px; } }
   .card-grid > li { display: flex; }
   .card-grid > li > :global(*) { flex: 1; }
+  /* Телефон: стрічка з прокруткою, як «Популярні сири» на головній. Картка 86% ширини (видно край наступної),
+     над стрічкою палець-підказка, під нею індикатор. Знизу запас під тінь картки (від'ємний margin повертає відстань). */
+  .swipe-hint, .slider-dots { display: none; }
+  @media (max-width: 639px) {
+    .related .section-head { margin-bottom: 20px; }
+    .swipe-hint { display: flex; justify-content: flex-end; margin: -4px 8px 6px 0; }
+    .swipe-hint span {
+      width: 22px; height: 22px; background: var(--green);
+      -webkit-mask: var(--hint) center / contain no-repeat; mask: var(--hint) center / contain no-repeat;
+      animation: swipe-hint 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    }
+    .card-grid { display: flex; gap: 12px; margin: 0 calc(-1 * var(--gutter)) -30px; padding: 4px var(--gutter) 44px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+    .card-grid::-webkit-scrollbar { display: none; }
+    .card-grid > li { flex: 0 0 86%; scroll-snap-align: start; }
+    .slider-dots { display: flex; justify-content: center; align-items: center; gap: 6px; height: 8px; }
+    .slider-dots:empty { display: none; }
+  }
+  @keyframes swipe-hint { from { transform: translateX(8px); } to { transform: translateX(-8px); } }
+  .slider-dots :global(span) { width: 6px; height: 6px; border-radius: 999px; background: rgba(110, 75, 48, 0.25); transition: width 0.35s var(--ease), background 0.35s var(--ease); }
+  .slider-dots :global(span.is-on) { width: 24px; background: var(--green); }
 </style>
